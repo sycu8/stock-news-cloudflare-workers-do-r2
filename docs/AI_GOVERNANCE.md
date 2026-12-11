@@ -1,0 +1,9 @@
+# AI governance
+
+Current release candidate uses deterministic source-linked extraction for article summary, daily report, morning brief and explanation generation. Unchecked free-form financial prose and fabricated fallback scenarios were removed from those generation functions. Existing stored generated summaries are retained for reversibility; do not classify the entire legacy archive/API as verified. Home, RSS and article rendering favor original snippets. Explanations disclose inability to infer price effects.
+
+New publication generation budget is zero model calls and zero generation tokens. This does not mean the whole system has zero AI cost: existing search embeddings, crawling and other configured services remain. Existing Workers AI/OpenAI configuration is preserved; no new key or service was created. Search now returns empty for unrelated queries and uses real lexical relevance when embeddings fail or are malformed. It still is a document search endpoint, not a Financial Analyst.
+
+To re-enable generated financial narrative: approve a retrieval/evidence contract on existing AI Search, curate numerical/currency/asset/period/negation tests, validate citation spans against originals, reject unsupported claims and truncated output, enforce per-job token/request/deadline budgets, measure abstention/false acceptance, persist prompt/model/gate version and evidence identity. Keep interpretations and conditional scenarios separate from source facts. No target-price prose without validated underlying data and an explicit supported method. Budget exhaustion must return the last accepted publication, not a fabricated fallback.
+
+Keyword news sentiment still is a heuristic. Deduplication reduces repeated articles; it does not implement event-level sentiment or infer returns. Do not present the existing Fear/Greed estimate as a calibrated forecast or recommendation.
