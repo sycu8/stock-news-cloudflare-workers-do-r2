@@ -11,6 +11,11 @@ const TRACKING_PARAMS = new Set([
   "msclkid"
 ]);
 
+/** JSON inside a script is raw text, not HTML: entities would invalidate it. */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+}
+
 export function buildCanonicalUrl(requestUrl: string, allowedParams: string[]): string {
   const url = new URL(requestUrl);
   const keep = new URLSearchParams();
@@ -47,11 +52,11 @@ export function buildMarketingAttributionCookieScript(): string {
 }
 
 export function buildHomeJsonLd(canonicalUrl: string, description: string): string {
-  return JSON.stringify([
+  return serializeJsonLd([
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "Tin thị trường chứng khoán Việt Nam",
+      name: "Nhịp Thị Trường",
       url: canonicalUrl,
       inLanguage: "vi",
       description,
@@ -64,7 +69,7 @@ export function buildHomeJsonLd(canonicalUrl: string, description: string): stri
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "Stock News by Orange Cloud",
+      name: "Orange Cloud",
       url: new URL(canonicalUrl).origin
     }
   ]);

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {renderHomePage} from '../.tmp-test/ui/render.js';
+import {fixture} from './newsroom-preview.mjs';
+const html=renderHomePage({...fixture,selectedSource:'Nguồn minh họa',selectedSentiment:'neutral',q:'ngân hàng',page:2,total:36,pageSize:12});
+assert.match(html,/Chưa rõ ngày đăng/);
+assert.match(html,/Ghi nhận lúc/);
+assert.match(html,/source=Ngu/);
+assert.match(html,/sentiment=neutral/);
+assert.match(html,/page=3/);
+assert.match(html,/name="date"/);
+assert.match(html,/href="\/markets"/);
+const hostile=renderHomePage({...fixture,q:'"><script>alert(1)</script>',articles:[{...fixture.articles[0],title:'<script>alert(2)</script>',summaryVi:'<img src=x onerror=alert(3)>'}]});
+assert.ok(!hostile.includes('<script>alert('));
+assert.ok(!hostile.includes('<img src=x'));
+assert.match(renderHomePage({...fixture,articles:[]}),/Chưa có tin phù hợp/);
+console.log('newsroom UI tests passed (filters, pagination, provenance, escaping, empty state)');

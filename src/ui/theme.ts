@@ -1,3 +1,4 @@
+import { vietnameseFontCss } from "./font-assets";
 /**
  * Design system — dùng chung mọi trang (màu, font, spacing UX).
  * Chọn light/dark qua cookie `sn_theme`; route `GET /api/set-appearance`.
@@ -20,17 +21,20 @@ export function appearanceSetCookieHeader(appearance: Appearance): string {
 
 /** Google Fonts — luôn dùng cặp này trên toàn site. */
 export function themeFontLinks(): string {
-  return `<script>
+  return `<style>${vietnameseFontCss}</style><script>
 (() => {
   const cookie = document.cookie.match(/(?:^|;\\s*)sn_theme=(light|dark)(?:\\s|;|$)/i);
-  const theme = cookie?.[1]?.toLowerCase() === "dark" ? "dark" : "light";
+  const theme = cookie ? cookie[1].toLowerCase() : (document.documentElement.getAttribute("data-theme") || "light");
   document.documentElement.setAttribute("data-theme", theme);
   window.__snToggleTheme = () => {
     const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
     const next = current === "dark" ? "light" : "dark";
     document.cookie = "sn_theme=" + next + "; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax";
     document.documentElement.setAttribute("data-theme", next);
-    window.location.reload();
+    document.querySelectorAll(".appearanceSwitchBtn").forEach(btn => {
+      btn.textContent = next === "dark" ? "☀ Sáng" : "☾ Tối";
+      btn.setAttribute("aria-label", next === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối");
+    });
   };
 })();
 </script>`;
@@ -41,24 +45,24 @@ export function themeSemanticVariablesBlock(): string {
   return `
   html[data-theme="light"] {
     color-scheme: light;
-    --bg: #f2f4f7;
+    --bg: #faf9f6;
     --surface: #ffffff;
     --surface2: #ffffff;
-    --text: #121926;
-    --muted: #475467;
-    --border: #eaecf0;
+    --text: #162133;
+    --muted: #616771;
+    --border: #e6e3de;
     --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-    --primary: #175cd3;
-    --primary2: #155eef;
+    --primary: #b9430c;
+    --primary2: #b9430c;
     --warning: #f59e0b;
     --pos: #12b76a;
     --neg: #f04438;
     --neu: #98a2b3;
     --accent: #ff6a00;
-    --cyan: #0891b2;
+    --cyan: #b9430c;
     --code-bg: #f8fafc;
     --kpi-bg: #f9fafb;
-    --desk-hero-grad: radial-gradient(900px 420px at 10% -10%, rgba(255,106,0,.1), transparent 55%), radial-gradient(700px 400px at 100% 0%, rgba(8,145,178,.08), transparent 50%), linear-gradient(180deg, #f2f4f7, #eef1f6);
+    --desk-hero-grad: radial-gradient(900px 420px at 10% -10%, rgba(255,106,0,.1), transparent 55%), radial-gradient(700px 400px at 100% 0%, rgba(8,145,178,.08), transparent 50%), linear-gradient(180deg, #faf9f6, #eef1f6);
   }
   html[data-theme="dark"] {
     color-scheme: dark;
@@ -69,20 +73,20 @@ export function themeSemanticVariablesBlock(): string {
     --muted: #94a3b8;
     --border: #243047;
     --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --primary: #7eb8ff;
-    --primary2: #60a5fa;
+    --primary: #ffae80;
+    --primary2: #ffae80;
     --warning: #fbbf24;
     --pos: #34d399;
     --neg: #fb7185;
     --neu: #64748b;
     --accent: #ff8c42;
-    --cyan: #22d3ee;
+    --cyan: #ffae80;
     --code-bg: #0f1624;
     --kpi-bg: #141c2c;
     --desk-hero-grad: radial-gradient(1200px 600px at 10% -10%, rgba(255,106,0,.14), transparent 55%), radial-gradient(900px 500px at 100% 0%, rgba(34,211,238,.1), transparent 50%), linear-gradient(180deg, #050608, #0c1018);
   }
   body.appBody {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-family: "Be Vietnam Pro", Arial, sans-serif;
     margin: 0;
     background: var(--bg);
     color: var(--text);
@@ -178,6 +182,6 @@ export function themeAppearanceSwitcher(appearance: Appearance, returnPath: stri
   const icon = target === "dark" ? "☾" : "☀";
   return `<div class="appearanceSwitch" role="group" aria-label="Chế độ giao diện">
     <span class="appearanceSwitchLabel">Giao diện</span>
-    <button class="appearanceSwitchBtn" type="button" data-next="${encodeURIComponent(next)}" onclick="window.__snToggleTheme && window.__snToggleTheme()">${icon} ${labelVi}</button>
+    <button class="appearanceSwitchBtn" aria-label="Chuyển sang chế độ ${target === 'dark' ? 'tối' : 'sáng'}" type="button" data-next="${encodeURIComponent(next)}" onclick="window.__snToggleTheme && window.__snToggleTheme()">${icon} ${labelVi}</button>
   </div>`;
 }

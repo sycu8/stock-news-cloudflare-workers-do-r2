@@ -1,3 +1,4 @@
+import { articleTimeLabel } from "../services/article-provenance";
 import type { StockInsight } from "../services/stock-insight";
 import { formatVietnamDateDisplay } from "../utils/date";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
@@ -21,7 +22,7 @@ export function renderStockPage(insight: StockInsight, appearance: Appearance = 
     .map(
       (a) => `<li><a href="/article?u=${encodeURIComponent(a.url)}">${escapeHtml(a.title)}</a> <span class="muted">(${escapeHtml(
         a.sourceName
-      )} • ${escapeHtml(formatVietnamDateDisplay(a.publishedAt))})</span></li>`
+      )} • ${escapeHtml(articleTimeLabel(a))})</span></li>`
     )
     .join("");
   const related = insight.relatedCompanies.map((s) => `<a class="chip" href="/stocks/${encodeURIComponent(s)}">${escapeHtml(s)}</a>`).join("");

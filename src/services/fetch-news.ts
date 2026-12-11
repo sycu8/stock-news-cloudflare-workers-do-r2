@@ -1,7 +1,7 @@
-import { XMLParser } from "fast-xml-parser";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { listEnabledSources, logCrawlRun } from "../db";
 import type { Env, NewsSourceRecord, NormalizedArticle } from "../types";
-import { toIsoOrNow } from "../utils/date";
+import { buildArticleProvenance } from "./article-provenance";
 import { normalizeTitle, stripHtml, truncate } from "../utils/text";
 import { pickRssItemImage } from "./rss-image";
 
@@ -80,35 +80,29 @@ async function fetchSource(
 }
 
 async function fetchRssSource(source: NewsSourceRecord): Promise<NormalizedArticle[]> {
-  try {
-    const url = source.feedUrl ?? source.listUrl ?? source.baseUrl;
-    if (!url) {
-      return [];
+  const url = source.feedUrl ?? source.listUrl ?? source.baseUrl;
+  if (!url) throw new Error("RSS source has no URL");
+
+  const resp = await fetch(url, {
+    signal: AbortSignal.timeout(15_000),
+    headers: {
+      "User-Agent": "vn-market-daily-worker/1.0 (+Cloudflare Worker)",
+      Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
     }
+  });
+  if (!resp.ok) throw new Error(`RSS upstream returned HTTP ${resp.status}`);
 
-    const resp = await fetch(url, {
-      headers: {
-        "User-Agent": "vn-market-daily-worker/1.0 (+Cloudflare Worker)",
-        Accept: "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
-      }
-    });
-
-    if (!resp.ok) {
-      console.error(`Feed fetch failed (${source.id}): ${resp.status} ${resp.statusText}`);
-      return [];
-    }
-
-    const xml = await resp.text();
-    const parsed = parser.parse(xml);
-    const rssItems = normalizeRssItems(parsed);
-
-    return rssItems
-      .map((item) => normalizeRssItem(item, source))
-      .filter((item): item is NormalizedArticle => item !== null);
-  } catch (error) {
-    console.error(`Feed parsing failed (${source.id}):`, error);
-    return [];
+  const xml = await resp.text();
+  if (XMLValidator.validate(xml) !== true) throw new Error("RSS response is not valid XML");
+  const parsed = parser.parse(xml);
+  // A successful HTML error page is not a successful empty feed.
+  if (!parsed || typeof parsed !== "object" || !("rss" in parsed || "feed" in parsed)) {
+    throw new Error("RSS response has no RSS or Atom root");
   }
+  const rssItems = normalizeRssItems(parsed);
+  return rssItems
+    .map((item) => normalizeRssItem(item, source))
+    .filter((item): item is NormalizedArticle => item !== null);
 }
 
 function normalizeRssItems(parsed: unknown): RssItem[] {
@@ -137,13 +131,15 @@ function normalizeRssItem(item: RssItem, source: NewsSourceRecord): NormalizedAr
 
   const cleanedSnippet = truncate(stripHtml(item.description ?? item.summary ?? ""), 500);
   const hasSnippet = Boolean(cleanedSnippet);
+  const provenance = buildArticleProvenance(link, item.pubDate ?? item.published);
   const imageUrl = pickRssItemImage(item, item.description ?? item.summary ?? "");
   return {
     sourceId: source.id,
     sourceName: source.name,
     title,
     url: link,
-    publishedAt: toIsoOrNow(item.pubDate ?? item.published),
+    publishedAt: provenance.sourcePublishedAt ?? provenance.observedAt!,
+    ...provenance,
     snippet: hasSnippet ? cleanedSnippet : truncate(title, 220),
     contentLimited: !hasSnippet,
     imageUrl
@@ -227,13 +223,15 @@ function extractGenericMarketNewsLinks(html: string, source: NewsSourceRecord, b
       continue;
     }
 
+    const provenance = buildArticleProvenance(href, null);
     seen.add(href);
     results.push({
       sourceId: source.id,
       sourceName: source.name,
       title,
       url: href,
-      publishedAt: new Date().toISOString(),
+      publishedAt: provenance.observedAt!,
+      ...provenance,
       snippet: title,
       contentLimited: true
     });

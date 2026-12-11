@@ -1,3 +1,4 @@
+import { articleTimeLabel } from "./article-provenance";
 import type { ClusteredArticle } from "./news-cluster";
 import { buildTelegramArticleHref } from "./telegram-article-link";
 
@@ -7,16 +8,11 @@ export function formatTelegramArticleBatch(articles: ClusteredArticle[]): string
     const item = articles[i]!;
     const summary = (item.summaryVi ?? item.snippet ?? "").trim().slice(0, 180);
     const articleHref = buildTelegramArticleHref(item);
-    const badge =
-      item.confirmationLevel === "confirmed"
-        ? "✓ đa nguồn"
-        : item.confirmationLevel === "breaking"
-          ? "⚡ 2 nguồn"
-          : "1 nguồn";
+    const badge = `${item.sourceCount} nhà xuất bản đề cập`;
     lines.push(
       "",
       `<b>${i + 1}. ${escapeTelegramHtml(item.title)}</b>`,
-      `${escapeTelegramHtml(item.sourceName)} • ${badge} • ${escapeTelegramHtml(item.publishedAt)}`,
+      `${escapeTelegramHtml(item.sourceName)} • ${badge} • ${escapeTelegramHtml(articleTimeLabel(item))}`,
       summary ? `<i>${escapeTelegramHtml(summary)}</i>` : "",
       `<a href="${escapeTelegramAttr(articleHref)}">Đọc bài</a>`
     );

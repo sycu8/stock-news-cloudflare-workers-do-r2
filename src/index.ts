@@ -1,3 +1,5 @@
+import { fontResponse } from "./ui/font-assets";
+import { protectPersonalResponse } from "./services/private-cache";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import {
@@ -151,6 +153,7 @@ const IMAGE_PROXY_CACHE_NAME = "image-proxy-v1";
 
 app.use("*", async (c, next) => {
   await next();
+  protectPersonalResponse(c.req.raw, c.res.headers);
   c.res.headers.set("X-Content-Type-Options", "nosniff");
   c.res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   c.res.headers.set("X-Frame-Options", "SAMEORIGIN");
@@ -178,6 +181,8 @@ function jsonUnauthorizedWithResourceMetadata(c: Context<{ Bindings: Env }>) {
 function readAppearance(c: { req: { header(name: string): string | undefined } }): Appearance {
   return parseAppearanceFromCookie(c.req.header("cookie"));
 }
+
+app.get("/fonts/:name", (c) => fontResponse(c.req.param("name")));
 
 app.get("/api/set-appearance", (c) => {
   const q = (c.req.query("theme") ?? "").toLowerCase();
@@ -795,17 +800,8 @@ app.get("/intel", async (c) => {
             summaryVi: "",
             sourceCount: row.sourceCount,
             sourceNames: [] as string[],
-            confirmationLevel: (row.confidenceLabel === "confirmed"
-              ? "confirmed"
-              : row.confidenceLabel === "single"
-                ? "single"
-                : "breaking") as "confirmed" | "single" | "breaking",
-            confirmationLabel:
-              row.sourceCount >= 3
-                ? `Confirmed by ${row.sourceCount} sources`
-                : row.sourceCount <= 1
-                  ? "Single source only"
-                  : "Breaking / unconfirmed",
+            confirmationLevel: (row.sourceCount <= 1 ? "single" : "reported") as "single" | "reported",
+            confirmationLabel: `${row.sourceCount} nguồn trong nhóm · Chưa kiểm chứng độc lập`,
             sourceId: "",
             snippet: "",
             contentLimited: false,
@@ -978,6 +974,9 @@ app.get("/tin/:date/:slug", async (c) => {
         title: article.title,
         sourceName: article.sourceName,
         publishedAt: article.publishedAt,
+        sourcePublishedAt: article.sourcePublishedAt,
+        observedAt: article.observedAt,
+        timestampStatus: article.timestampStatus,
         summaryVi: article.summaryVi ?? "Chưa có tóm tắt.",
         snippet: article.snippet,
         imageUrl: article.imageUrl,
@@ -1675,7 +1674,6 @@ app.get("/sitemap.xml", async (c) => {
       if (loc.length > 2048) continue;
       entries.push({
         loc,
-        lastmod: w3cDateFromIso(row.publishedAt),
         changefreq: "hourly",
         priority: 0.7
       });

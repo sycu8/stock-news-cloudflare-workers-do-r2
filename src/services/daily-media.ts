@@ -1,8 +1,9 @@
+import { buildArticleProvenance } from "./article-provenance";
 import { XMLParser } from "fast-xml-parser";
 import { MEDIA_SOURCES } from "../config/sources";
 import { getArticleByUrl, getMediaItemsByDate, setArticleImageUrl, setArticleSummary, upsertArticle, upsertMediaItem } from "../db";
 import type { Env, MediaItemRecord, NormalizedArticle, StoredArticle } from "../types";
-import { formatCalendarDateVietnam, toIsoOrNow } from "../utils/date";
+import { formatCalendarDateVietnam } from "../utils/date";
 import { stripHtml, truncate } from "../utils/text";
 import { fetchAndExtractSource } from "./source-extract";
 import { ensureOptimizedImageAsset } from "./image-cache";
@@ -37,6 +38,11 @@ export async function refreshDailyMedia(env: Env, reportDate: string, articles: 
     title: article.title,
     url: article.url,
     publishedAt: article.publishedAt,
+    publisherId: article.publisherId,
+    sourcePublishedAt: article.sourcePublishedAt,
+    observedAt: article.observedAt,
+    timestampStatus: article.timestampStatus,
+    rawPublishedAt: article.rawPublishedAt,
     reportDate,
     summaryVi: article.summaryVi ?? article.snippet,
     imageUrl: article.imageUrl ?? null
@@ -116,6 +122,11 @@ export async function syncVietstockMediaItemsIntoArticles(db: D1Database, items:
       title: item.title,
       url: item.url,
       publishedAt: item.publishedAt,
+      publisherId: item.publisherId,
+      sourcePublishedAt: item.sourcePublishedAt,
+      observedAt: item.observedAt,
+      timestampStatus: item.timestampStatus,
+      rawPublishedAt: item.rawPublishedAt,
       snippet,
       contentLimited: false
     };
@@ -188,7 +199,7 @@ function normalizeFeedItems(parsed: unknown): FeedItem[] {
   return Array.isArray(items) ? items : [items];
 }
 
-function normalizeMediaItem(
+export function normalizeMediaItem(
   sourceId: string,
   sourceName: string,
   type: "rss" | "youtube",
@@ -198,6 +209,7 @@ function normalizeMediaItem(
   const title = truncate(stripHtml(item.title ?? ""), 220);
   const url = pickLink(item);
   if (!title || !url) return null;
+  const provenance = buildArticleProvenance(url, item.pubDate ?? item.published);
   const summary = truncate(stripHtml(item.description ?? item.summary ?? title), 300);
   return {
     kind: type === "youtube" ? "youtube" : "news_image",
@@ -205,7 +217,8 @@ function normalizeMediaItem(
     sourceName,
     title,
     url,
-    publishedAt: toIsoOrNow(item.pubDate ?? item.published),
+    publishedAt: provenance.sourcePublishedAt ?? provenance.observedAt!,
+    ...provenance,
     reportDate,
     summaryVi: summary,
     imageUrl: pickRssItemImage(item, item.description ?? item.summary ?? "")

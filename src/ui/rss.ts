@@ -1,3 +1,4 @@
+import { sourcePublicationTime } from "../services/article-provenance";
 import type { DailyReport, StoredArticle } from "../types";
 import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
 
@@ -18,7 +19,8 @@ export function generateTodayRssXml(params: {
   const rssItems = articles
     .slice(0, 50)
     .map((a) => {
-      const pubDate = new Date(a.publishedAt).toUTCString();
+      const sourceTime = sourcePublicationTime(a);
+      const pubDate = sourceTime ? new Date(sourceTime).toUTCString() : null;
       const title = escapeXml(a.title);
       const path = buildArticleDetailHrefFromPublished(a);
       const link = escapeXml(`${base}${path}`);
@@ -28,7 +30,7 @@ export function generateTodayRssXml(params: {
       <title>${title}</title>
       <link>${link}</link>
       <guid isPermaLink="true">${link}</guid>
-      <pubDate>${escapeXml(pubDate)}</pubDate>
+      ${pubDate ? `<pubDate>${escapeXml(pubDate)}</pubDate>` : ""}
       <description>${desc}</description>
     </item>`;
     })

@@ -1,6 +1,7 @@
+import { publisherIdForUrl } from "./article-provenance";
 import type { StoredArticle } from "../types";
 
-export type ConfirmationLevel = "confirmed" | "single" | "breaking";
+export type ConfirmationLevel = "confirmed" | "single" | "breaking" | "reported";
 
 export interface ClusteredArticle extends StoredArticle {
   sourceCount: number;
@@ -22,7 +23,7 @@ export function collapseDuplicateNews(articles: StoredArticle[]): ClusteredArtic
   for (const [, list] of groups) {
     list.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     const lead = list[0]!;
-    const sourceNames = Array.from(new Set(list.map((x) => x.sourceName))).sort();
+    const sourceNames = Array.from(new Set(list.map((x) => publisherIdForUrl(x.url)))).sort();
     const sourceCount = sourceNames.length;
     const confirmationLevel = toConfirmationLevel(sourceCount);
     merged.push({
@@ -38,15 +39,11 @@ export function collapseDuplicateNews(articles: StoredArticle[]): ClusteredArtic
 }
 
 function toConfirmationLevel(sourceCount: number): ConfirmationLevel {
-  if (sourceCount >= 3) return "confirmed";
-  if (sourceCount <= 1) return "single";
-  return "breaking";
+  return sourceCount <= 1 ? "single" : "reported";
 }
 
-function toConfirmationLabel(sourceCount: number, level: ConfirmationLevel): string {
-  if (level === "confirmed") return `Confirmed by ${sourceCount} sources`;
-  if (level === "single") return "Single source only";
-  return "Breaking / unconfirmed";
+function toConfirmationLabel(sourceCount: number, _level: ConfirmationLevel): string {
+  return sourceCount <= 1 ? "Một nhà xuất bản đề cập" : `${sourceCount} nhà xuất bản đề cập · Chưa kiểm chứng độc lập`;
 }
 
 export function buildClusterKeyForArticle(title: string, publishedAt: string): string {

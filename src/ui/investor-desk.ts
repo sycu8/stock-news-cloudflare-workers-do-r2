@@ -1,3 +1,6 @@
+import { articleTimeLabel } from "../services/article-provenance";
+import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
+import { productHeader, productStyles, productFooter } from "./product-shell";
 import type { DailyReport, StoredArticle } from "../types";
 import type { InvestorDailySnapshot } from "../services/investor-intel";
 import type { MorningBrief } from "../services/morning-brief";
@@ -43,6 +46,7 @@ function deskShell(params: {
   returnPath: string;
 }): string {
   const { title, nav, inner, subtitle, appearance, returnPath } = params;
+  const productNav = nav === "portfolio" || nav === "briefing" || nav === "markets" ? nav : null;
   const nextPath = returnPath.startsWith("/") && !returnPath.startsWith("//") ? returnPath : "/desk";
   const sw = themeAppearanceSwitcher(appearance, nextPath);
   const link = (id: DeskNav, href: string, label: string) =>
@@ -168,10 +172,11 @@ function deskShell(params: {
     .onboardingChip:hover { border-color: color-mix(in srgb, var(--cyan) 45%, var(--border)); color: var(--text); text-decoration: none; }
     .onboardingActions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .portfolioFormAccent { outline: 2px solid color-mix(in srgb, var(--cyan) 35%, transparent); outline-offset: 2px; }
+    ${productNav ? productStyles : ""}
   </style>
 </head>
-<body class="appBody deskBody">
-  <header class="deskTop">
+<body class="appBody deskBody ${productNav ? `productPage ${productNav}Page` : ""}">
+  ${productNav ? productHeader(productNav,appearance) : `<header class="deskTop">
     <div class="deskTopInner">
       <a class="deskBrand" href="/desk">
         <img src="${LOGO_URL}" alt="" width="40" height="40" />
@@ -186,8 +191,8 @@ function deskShell(params: {
         ${sw}
       </nav>
     </div>
-  </header>
-  <main class="deskMain">${inner}</main>
+  </header>`}
+  <main class="deskMain" id="main-content">${inner}</main>${productNav ? productFooter() : ""}
 </body>
 </html>`;
 }
@@ -266,6 +271,16 @@ export function renderInvestorHub(params: {
   return deskShell({ title: "Tổng quan", nav: "hub", inner, subtitle: formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`), appearance, returnPath: "/desk" });
 }
 
+function snapshotTime(value: string): string {
+  return Number.isFinite(Date.parse(value)) ? formatVietnamDateTimeDisplay(value) : "Chưa xác minh thời điểm";
+}
+
+function sentimentCard(snap: InvestorDailySnapshot): string {
+  if (snap.articleCount <= 0 || !Number.isFinite(snap.fearGreed.value)) return '<p class="emptyData">Chưa đủ dữ liệu để hiển thị chỉ số tâm lý.</p>';
+  const value = Math.max(0, Math.min(100, snap.fearGreed.value));
+  return `<div class="scoreRow"><div class="scoreValue">${value}<small> / 100</small></div><span class="scoreLabel">${esc(snap.fearGreed.labelVi)}</span></div><div class="scoreTrack" aria-hidden="true"><span style="width:${value}%"></span></div><div class="scoreEnds" aria-hidden="true"><span>Thận trọng</span><span>Tự tin</span></div><p class="dataNote">Ước lượng từ tin tức và biến động chỉ số; không phải tín hiệu mua/bán.</p>`;
+}
+
 export function renderMorningBriefing(params: {
   reportDate: string;
   report: DailyReport;
@@ -273,105 +288,29 @@ export function renderMorningBriefing(params: {
   morningBrief?: MorningBrief | null;
   appearance: Appearance;
 }): string {
-  const { reportDate, report, snap, morningBrief, appearance } = params;
-  const aiBlock = morningBrief?.executiveBriefVi
-    ? `<div class="deskCard" style="grid-column:1/-1;border-color:rgba(34,211,238,.28);">
-        <h3>Điểm tin AI (đã lưu cache)</h3>
-        <div class="prose">${morningBrief.executiveBriefVi
-          .split(/\n\n+/)
-          .map((p) => `<p>${esc(p.trim())}</p>`)
-          .join("")}</div>
-        ${
-          morningBrief.personalizedNoteVi
-            ? `<p style="margin-top:14px;color:var(--muted);font-size:.88rem;"><strong>Danh mục:</strong> ${esc(morningBrief.personalizedNoteVi)}</p>`
-            : ""
-        }
-      </div>`
-    : "";
-  const inner = `
-    <div class="deskHero">
-      <h2>Điểm tin sáng</h2>
-      <p>Tóm tắt phiên &amp; luồng tin trong ngày ${esc(formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`))}. Cập nhật theo cron; không phải khuyến nghị mua/bán.</p>
-    </div>
-    <div class="deskGrid">
-      ${aiBlock}
-      <div class="deskCard" style="grid-column:1/-1;">
-        <h3>Tóm tắt điều hành</h3>
-        <div class="prose">
-          <p><strong>Tổng quan.</strong> ${esc(report.overviewVi)}</p>
-          <p><strong>Outlook.</strong> ${esc(report.outlookVi)}</p>
-          <p><strong>Giả định.</strong> ${esc(report.assumptionsVi || "—")}</p>
-        </div>
-      </div>
-      <div class="deskCard">
-        <h3>Chỉ số tâm lý</h3>
-        <div class="big accent">${snap.fearGreed.value}</div>
-        <p style="color:var(--muted);">${esc(snap.fearGreed.labelVi)}</p>
-        <div class="meter" aria-hidden="true"><span style="width:${snap.fearGreed.value}%"></span></div>
-      </div>
-      <div class="deskCard">
-        <h3>Tin ưu tiên đọc</h3>
-        <ul class="deskList">
-          ${snap.topHeadlines
-            .map(
-              (h) =>
-                `<li><span class="pill">${h.impact}</span> <a href="${escAttr(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a></li>`
-            )
-            .join("")}
-        </ul>
-      </div>
-    </div>
-    <p style="margin-top:20px;color:var(--muted);font-size:.8rem;">Thông tin chỉ nhằm mục đích tham khảo, không phải khuyến nghị đầu tư.</p>
-  `;
-  return deskShell({ title: "Điểm tin sáng", nav: "briefing", inner, appearance, returnPath: "/briefing" });
+  const {reportDate,report,snap,morningBrief,appearance} = params;
+  const paragraphs = (value: string, fallback: string) => value.trim()
+    ? value.split(/\n\n+/).filter(p=>p.trim()).map(p=>`<p class="briefParagraph">${esc(p.trim())}</p>`).join("")
+    : `<p class="emptyData">${fallback}</p>`;
+  const headlines = snap.topHeadlines.map(h=>`<li><a href="${escAttr(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)} ↗</a></li>`).join("");
+  const inner = `<div class="deskHero"><h1>Điểm tin sáng</h1><p>Những diễn biến cần đọc trước khi bắt đầu ngày mới.</p><p class="dataMeta">Ngày bản tin: ${esc(formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`))} · Bản tổng hợp tạo lúc ${esc(snapshotTime(snap.generatedAt))}</p></div>
+  <div class="briefLayout"><div class="briefMain">
+    ${morningBrief?.executiveBriefVi?.trim() ? `<section class="deskCard briefLead"><h2>Điểm chính hôm nay</h2>${paragraphs(morningBrief.executiveBriefVi,"")}<p class="dataNote">AI hỗ trợ tổng hợp · Tạo lúc ${esc(snapshotTime(morningBrief.generatedAt))}</p>${morningBrief.personalizedNoteVi ? `<p class="dataNote"><strong>Mã bạn theo dõi:</strong> ${esc(morningBrief.personalizedNoteVi)}</p>` : ''}</section>` : ''}
+    <section class="deskCard briefSection ${morningBrief?.executiveBriefVi?.trim() ? '' : 'briefLead'}"><h2>Bối cảnh &amp; triển vọng</h2><h3>Tổng quan</h3>${paragraphs(report.overviewVi,'Chưa có tổng quan cho ngày này.')}<h3>Triển vọng</h3>${paragraphs(report.outlookVi,'Chưa có nhận định triển vọng.')}<h3>Giả định cần theo dõi</h3>${paragraphs(report.assumptionsVi,'Chưa có giả định được công bố trong bản tin.')}</section>
+  </div><aside class="briefAside"><section class="deskCard briefSection"><h2>Tâm lý thị trường</h2>${sentimentCard(snap)}<a class="btn secondary" href="/markets?date=${encodeURIComponent(reportDate)}" style="margin-top:20px">Xem dữ liệu thị trường →</a></section>
+  <section class="deskCard briefSection"><h2>Tin ưu tiên đọc</h2>${headlines ? `<ul class="headlineList">${headlines}</ul>` : '<p class="emptyData">Chưa có tin ưu tiên cho ngày này.</p>'}<p class="dataNote">Liên kết mở tài liệu nguồn.</p></section></aside></div><p class="dataNote">Nội dung tham khảo, không phải khuyến nghị đầu tư.</p>`;
+  return deskShell({title:"Điểm tin sáng",nav:"briefing",inner,appearance,returnPath:"/briefing"});
 }
 
-export function renderMarketsDesk(params: { reportDate: string; snap: InvestorDailySnapshot; appearance: Appearance }): string {
-  const { snap, appearance } = params;
-  const inner = `
-    <div class="deskHero" id="fg">
-      <h2>Thị trường &amp; dòng tiền</h2>
-      <p>Fear &amp; Greed theo mô hình ước lượng, luân chuyển ngành và top khối lượng (đại diện dòng tiền lớn).</p>
-    </div>
-    <div class="deskGrid">
-      <div class="deskCard" style="grid-column:1/-1;">
-        <h3>Fear &amp; Greed • VN</h3>
-        <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;">
-          <div class="big accent">${snap.fearGreed.value}</div>
-          <div><div style="font-weight:700;">${esc(snap.fearGreed.labelVi)}</div><div style="color:var(--muted);font-size:.86rem;max-width:52ch;">${esc(
-            snap.fearGreed.detailVi
-          )}</div></div>
-        </div>
-        <div class="meter" style="max-width:520px" aria-hidden="true"><span style="width:${snap.fearGreed.value}%"></span></div>
-        ${
-          snap.fearGreed.inputs
-            ? `<p style="color:var(--muted);font-size:.78rem;margin-top:10px;">Phương pháp: ${esc(snap.fearGreed.inputs.methodology)} · tilt ${snap.fearGreed.inputs.sentimentTilt.toFixed(2)} · VN-Index 1w ${snap.fearGreed.inputs.vn1wChangePct != null ? `${snap.fearGreed.inputs.vn1wChangePct.toFixed(2)}%` : "n/a"}</p>`
-            : ""
-        }
-      </div>
-      <div class="deskCard" id="sectors" style="grid-column:1/-1;">
-        <h3>Sector rotation</h3>
-        ${snap.sectors
-          .map(
-            (s) => `<div class="sectorRow"><span style="min-width:140px;">${esc(s.labelVi)}</span><div class="sectorBar"><i style="width:${Math.min(
-              100,
-              Math.max(6, s.sharePct * 2.5)
-            )}%"></i></div><span style="width:120px;text-align:right;color:var(--muted);">${s.count} tin · ${s.sharePct}%</span></div>`
-          )
-          .join("")}
-      </div>
-      <div class="deskCard" id="flow" style="grid-column:1/-1;">
-        <h3>Theo dõi dòng tiền lớn (ước lượng)</h3>
-        <p style="color:var(--muted);font-size:.86rem;">Dữ liệu từ API HSX công khai — phản ánh mã giao dịch mạnh, không phải dữ liệu lệnh chi tiết.</p>
-        <ul class="deskList">
-          ${snap.smartMoney
-            .map((m) => `<li><strong>${esc(m.symbol)}</strong> — ${esc(m.volume)} — ${esc(m.ratioPct)}</li>`)
-            .join("")}
-        </ul>
-      </div>
-    </div>
-  `;
-  return deskShell({ title: "Thị trường", nav: "markets", inner, appearance, returnPath: "/markets" });
+export function renderMarketsDesk(params: {reportDate: string; snap: InvestorDailySnapshot; appearance: Appearance}): string {
+  const {reportDate,snap,appearance}=params;
+  const sectors=snap.sectors.map(s=>`<div class="sectorItem"><div class="sectorLabel"><span>${esc(s.labelVi)}</span><span>${s.count} tin · ${s.sharePct.toLocaleString("vi-VN",{maximumFractionDigits:1})}%</span></div><div class="sectorTrack" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,Number.isFinite(s.sharePct)?s.sharePct:0))}%"></span></div></div>`).join('');
+  const flow=snap.smartMoney.map(m=>`<li class="flowItem"><strong>${esc(m.symbol)}</strong><span aria-label="Khối lượng ${escAttr(m.volume)}">${esc(m.volume)}</span><span aria-label="Tỷ lệ theo nguồn ${escAttr(m.ratioPct)}">${esc(m.ratioPct)}</span></li>`).join('');
+  const inner=`<div class="deskHero"><h1>Thị trường &amp; dòng tiền</h1><p>Đọc tâm lý thị trường, mức độ xuất hiện ngành trong tin và hoạt động giao dịch.</p><p class="dataMeta">Ngày dữ liệu: ${esc(formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`))} · Bản tổng hợp tạo lúc ${esc(snapshotTime(snap.generatedAt))}</p></div>
+  <div class="marketLayout"><section class="deskCard marketPanel marketOverview" id="fg"><div><h2>Tâm lý thị trường</h2>${sentimentCard(snap)}</div><div class="marketMethod"><h2>Hiểu chỉ số này</h2><p>${esc(snap.fearGreed.detailVi)}</p><p class="dataNote">Nguồn tính toán: ${snap.articleCount} tin trong bản tổng hợp${snap.fearGreed.inputs?.vn1wChangePct != null ? ' và biến động VN-Index.' : '. Chưa có biến động VN-Index để đối chiếu.'}</p>${snap.fearGreed.inputs ? `<details class="dataDisclosure"><summary>Xem phương pháp tính</summary><p>${esc(snap.fearGreed.inputs.methodology)}</p><p>Biến động VN-Index trong kỳ: ${snap.fearGreed.inputs.vn1wChangePct != null && Number.isFinite(snap.fearGreed.inputs.vn1wChangePct) ? snap.fearGreed.inputs.vn1wChangePct.toFixed(2)+'%' : 'Chưa có dữ liệu'}</p></details>` : ''}</div></section>
+  <section class="deskCard marketPanel" id="sectors"><h2>Ngành được chú ý</h2><p class="dataNote">Tỷ trọng số tin theo ngành trong bản tổng hợp; không phản ánh tỷ trọng dòng tiền đầu tư.</p>${sectors || '<p class="emptyData">Chưa có dữ liệu phân nhóm ngành cho ngày này.</p>'}</section>
+  <section class="deskCard marketPanel" id="flow"><h2>Mã giao dịch nổi bật</h2><p class="dataNote">Nguồn: HSX · Thời điểm dữ liệu nguồn chưa được xác minh. Không phải dữ liệu lệnh trực tiếp.</p>${flow ? `<div class="flowHead" aria-hidden="true"><span>Mã</span><span>Khối lượng</span><span>Tỷ lệ theo nguồn</span></div><ul class="flowList" aria-label="Mã, khối lượng và tỷ lệ theo nguồn">${flow}</ul>` : '<p class="emptyData">Chưa có dữ liệu khối lượng giao dịch. Không hiển thị số thay thế.</p>'}</section></div><p class="dataNote">Nội dung tham khảo, không phải khuyến nghị đầu tư.</p>`;
+  return deskShell({title:"Thị trường",nav:"markets",inner,appearance,returnPath:"/markets"});
 }
 
 export function renderPortfolioDesk(params: {
@@ -393,9 +332,9 @@ export function renderPortfolioDesk(params: {
     .slice(0, 40)
     .map((a) => {
       const impact = impactFn(a);
-      return `<tr><td><span class="pill">${impact}</span></td><td><a href="${escAttr(a.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:none;">${esc(
+      return `<tr><td><span class="pill">${impact}</span></td><td><a href="${escAttr(buildArticleDetailHrefFromPublished(a))}" style="color:var(--cyan);text-decoration:none;">${esc(
         a.title
-      )}</a></td><td style="color:var(--muted);font-size:.82rem;">${esc(a.sourceName)}</td></tr>`;
+      )}</a></td><td style="color:var(--muted);font-size:.82rem;">${esc(a.sourceName)}<br><span>${esc(articleTimeLabel(a))}</span></td></tr>`;
     })
     .join("");
   const dismissOnboardingHref = portfolioDeskHref(reportDate, { dismiss_onboarding: "1" });
@@ -428,35 +367,35 @@ export function renderPortfolioDesk(params: {
 
   const exportHref = symbols.length ? `/api/watchlist/export?symbols=${encodeURIComponent(symbols.join(","))}` : "";
   const cloudNote = watchId
-    ? `<p style="color:var(--muted);font-size:.82rem;margin-top:8px;">☁️ ID lưu trữ: <code>${esc(watchId.slice(0, 8))}…</code>${cloudSynced ? " · đã đồng bộ KV" : ""}</p>`
+    ? `<p style="color:var(--muted);font-size:.82rem;margin-top:8px;">${cloudSynced ? "Danh sách đã được đồng bộ." : "Danh sách đã được lưu trên trình duyệt này."}</p>`
     : "";
 
   const inner = `
     <div class="deskHero">
-      <h2>Chế độ danh mục</h2>
-      <p>Lọc tin theo mã trong danh sách theo dõi (cookie + lưu KV tùy chọn, tối đa 18 mã). Không lưu tài khoản đăng nhập.</p>
+      <h1>Mã đang theo dõi</h1>
+      <p>Tin tức dành cho những mã bạn quan tâm. Lưu tối đa 18 mã và cập nhật danh sách bất cứ lúc nào.</p>
     </div>
     ${onboardingBlock}
     ${flash ? `<div class="deskCard" style="border-color:rgba(34,211,238,.35);margin-bottom:14px;">${esc(flash)}</div>` : ""}
     <div class="deskGrid">
-      <div class="deskCard ${showOnboarding ? "portfolioFormAccent" : ""}" style="grid-column:1/-1;">
+      <div class="deskCard watchEditor ${showOnboarding ? "portfolioFormAccent" : ""}" style="grid-column:1/-1;">
         <h3>Danh sách theo dõi</h3>
         <form class="deskForm" method="POST" action="/portfolio">
-          <label style="color:var(--muted);font-size:.82rem;">Nhập mã, cách nhau bởi dấu phẩy hoặc khoảng trắng (VD: VNM, FPT, HPG)</label>
-          <input name="symbols" type="text" value="${escAttr(formInputValue)}" placeholder="VNM, FPT, HPG" autocomplete="off" />
+          <label for="watch-symbols" style="color:var(--muted);font-size:.82rem;">Nhập mã, cách nhau bởi dấu phẩy hoặc khoảng trắng (VD: VNM, FPT, HPG)</label>
+          <input id="watch-symbols" name="symbols" type="text" value="${escAttr(formInputValue)}" placeholder="VNM, FPT, HPG" autocomplete="off" />
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
             <button class="btn" type="submit">Lưu &amp; lọc tin</button>
             ${exportHref ? `<a class="btn secondary" href="${escAttr(exportHref)}" download="watchlist.csv">Xuất CSV</a>` : ""}
           </div>
         </form>
-        <form class="deskForm" method="POST" action="/portfolio/import" enctype="multipart/form-data" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <label style="color:var(--muted);font-size:.82rem;">Nhập từ CSV (cột <code>symbol</code> hoặc một mã mỗi dòng)</label>
-          <input name="file" type="file" accept=".csv,text/csv,text/plain" />
+        <details class="csvImport"><summary>Nhập danh sách từ CSV</summary><form class="deskForm" method="POST" action="/portfolio/import" enctype="multipart/form-data" style="margin-top:8px;">
+          <label for="watch-file" style="color:var(--muted);font-size:.82rem;">Nhập từ CSV (cột <code>symbol</code> hoặc một mã mỗi dòng)</label>
+          <input id="watch-file" name="file" type="file" accept=".csv,text/csv,text/plain" />
           <button class="btn secondary" type="submit">Nhập CSV</button>
         </form>
-        ${cloudNote}
+        </details>${cloudNote}
       </div>
-      <div class="deskCard" style="grid-column:1/-1;">
+      <div class="deskCard watchFeed" style="grid-column:1/-1;">
         <h3>Tin phù hợp ${symbols.length ? `(${articles.length} mục)` : "(chưa lọc — toàn bộ)"}</h3>
         <p style="color:var(--muted);font-size:.82rem;">Ngày ${esc(reportDate)} · điểm hiển thị là ước lượng mức độ nổi bật, không phải khuyến nghị.</p>
         <div style="overflow:auto;margin-top:10px;">

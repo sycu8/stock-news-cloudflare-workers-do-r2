@@ -16,11 +16,11 @@ export async function loadMorningBrief(env: Env, reportDate: string): Promise<Mo
   if (!raw || typeof raw !== "object") return null;
   const b = raw as MorningBrief;
   if (!b.reportDate || typeof b.executiveBriefVi !== "string") return null;
-  return b;
+  return { reportDate: b.reportDate, generatedAt: b.generatedAt, executiveBriefVi: b.executiveBriefVi };
 }
 
 export async function persistMorningBrief(env: Env, brief: MorningBrief): Promise<void> {
-  await env.CACHE.put(`${BRIEF_CACHE_PREFIX}${brief.reportDate}`, JSON.stringify(brief), {
+  await env.CACHE.put(`${BRIEF_CACHE_PREFIX}${brief.reportDate}`, JSON.stringify({ reportDate: brief.reportDate, generatedAt: brief.generatedAt, executiveBriefVi: brief.executiveBriefVi }), {
     expirationTtl: 60 * 60 * 24 * 14
   });
 }

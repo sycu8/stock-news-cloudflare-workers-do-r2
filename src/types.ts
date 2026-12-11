@@ -1,3 +1,4 @@
+import type { ArticleProvenance } from "./services/article-provenance";
 export interface Env {
   DB: D1Database;
   CACHE: KVNamespace;
@@ -102,11 +103,12 @@ export interface NewsSourceConfig {
   isDefault?: boolean;
 }
 
-export interface NormalizedArticle {
+export interface NormalizedArticle extends Partial<ArticleProvenance> {
   sourceId: string;
   sourceName: string;
   title: string;
   url: string;
+  /** Stable legacy URL/sort anchor; use sourcePublishedAt for publication claims. */
   publishedAt: string;
   snippet: string;
   contentLimited: boolean;
@@ -119,7 +121,7 @@ export interface StoredArticle extends NormalizedArticle {
   imageUrl?: string | null;
   sourceCount?: number;
   sourceNames?: string[];
-  confirmationLevel?: "confirmed" | "single" | "breaking";
+  confirmationLevel?: "confirmed" | "single" | "breaking" | "reported";
   confirmationLabel?: string;
 }
 
@@ -145,7 +147,9 @@ export interface ReportHistoryEntry {
   };
 }
 
-export interface MediaItemRecord {
+export interface MediaItemRecord extends Partial<ArticleProvenance> {
+  /** Existing article route anchor when the same URL is also in articles. */
+  articlePublishedAt?: string | null;
   id?: number;
   kind: "youtube" | "news_image";
   sourceId: string;
