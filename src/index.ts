@@ -559,6 +559,11 @@ async function resolvePortfolioSymbols(
 ): Promise<{ symbols: string[]; watchId: string | null; cloudSynced: boolean }> {
   const cookieSymbols = portfolioSymbolsFromCookie(c);
   const watchId = parseWatchId(getCookieValue(c, WATCH_ID_COOKIE));
+  // The browser selection is authoritative, including an explicitly empty list.
+  // KV can return the previous value immediately after a save.
+  if (getCookieValue(c, PORTFOLIO_COOKIE) !== null) {
+    return { symbols: cookieSymbols, watchId, cloudSynced: false };
+  }
   if (!watchId) {
     return { symbols: cookieSymbols, watchId: null, cloudSynced: false };
   }
@@ -675,12 +680,13 @@ app.get("/portfolio", async (c) => {
     }
     const reportDate = deskReportDate(c);
     const { symbols, watchId, cloudSynced } = await resolvePortfolioSymbols(c);
-    const feed = await getFeedByDate(c.env, reportDate, { page: 1, pageSize: 200 });
-    const filtered = symbols.length ? filterArticlesForPortfolio(feed.articles, symbols) : feed.articles;
+    // Filter before the UI display limit; the homepage feed is capped at 50.
+    const articles = await getArticlesByDate(c.env.DB, reportDate);
+    const filtered = collapseDuplicateNews(filterArticlesForPortfolio(articles, symbols));
     const flash = c.req.query("saved") === "1" ? "Đã lưu danh sách theo dõi." : undefined;
     const prefillRaw = clampText(c.req.query("prefill"), 200);
     const prefillSymbols = prefillRaw ? parsePortfolioSymbols(prefillRaw) : [];
-    const formInputValue = symbols.length ? symbols.join(", ") : prefillSymbols.join(", ");
+    const formInputValue = prefillRaw ? prefillSymbols.join(", ") : symbols.join(", ");
     const portfolioOnboardingDone = getCookieValue(c, PORTFOLIO_ONBOARDING_COOKIE) === "1";
     const showOnboarding = !portfolioOnboardingDone && symbols.length === 0;
     return c.html(
@@ -713,7 +719,9 @@ app.post("/portfolio", async (c) => {
     setPortfolioCookies(c, symbols);
     const watchId = ensureWatchIdOnResponse(c);
     await saveWatchlist(c.env, watchId, { symbols });
-    return c.redirect("/portfolio?saved=1", 302);
+    const date = String(fd.get("date") ?? "").trim();
+    const dateQuery = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `&date=${encodeURIComponent(date)}` : "";
+    return c.redirect(`/portfolio?saved=1${dateQuery}`, 302);
   } catch (error) {
     console.error("POST /portfolio failed:", error);
     return c.text("Bad Request", 400);
@@ -737,7 +745,9 @@ app.post("/portfolio/import", async (c) => {
     setPortfolioCookies(c, symbols);
     const watchId = ensureWatchIdOnResponse(c);
     await saveWatchlist(c.env, watchId, { symbols });
-    return c.redirect("/portfolio?saved=1", 302);
+    const date = String(fd.get("date") ?? "").trim();
+    const dateQuery = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `&date=${encodeURIComponent(date)}` : "";
+    return c.redirect(`/portfolio?saved=1${dateQuery}`, 302);
   } catch (error) {
     console.error("POST /portfolio/import failed:", error);
     return c.text("Bad Request", 400);
