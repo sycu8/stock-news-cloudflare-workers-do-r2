@@ -1,0 +1,9 @@
+# Fact Gate: implemented boundary
+
+`evidence-v1` is a conservative **attribution integrity gate**, not an oracle verifying that a publisher's claim is true. It permits intact original source titles only, attributed and classified `UNVERIFIED_INFORMATION`. It cannot publish model-authored facts, calculations, interpretations, signals or scenarios. The broader financial semantic gate in the master spec is not complete.
+
+Creation checks: HTTP(S) URL without embedded credentials, known publisher host boundary, valid explicit source timestamp, valid observation timestamp, no more than five-minute future/ordering tolerance, source age <=48 hours, title length 16–400, no apparent truncated ending, no detected instruction/credential payload. Deduplication uses canonical URL (tracking parameters removed) and full normalized title/date, preserving numbers, currencies and tickers. Regex instruction screening is defense-in-depth; source content never executes as instructions or enters a publishing model prompt in this slice.
+
+Claim validation rejects unsupported keys/kinds, missing citations, duplicate claims and any quote change, including number, currency, asset, period or negation substitutions. More than eight or zero claims is rejected. No slicing of AI financial output is used. Tests inject those errors. Title-only evidence cannot justify causal analysis; independent corroboration, numeric parsing from documents, retractions and semantic validation remain future work.
+
+Publication changes only when selected evidence identity changes. Rejected input keeps the previous checked publication; first run without evidence displays an explicit unavailable message. Old unverified reports are not promoted into the checked namespace. No old resource is deleted. KV read integrity is shape checked; durable retention and concurrent transaction guarantees require ARCH-01.

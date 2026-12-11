@@ -8,8 +8,12 @@ assert.equal(historyVersions([newest,{...duplicate,articleCount:124},older]).len
 assert.equal(historyVersions([{...newest,updatedAt:'bad'},{...newest,updatedAt:'2026-12-11T06:30:00'}]).length,0);
 assert.equal(historyVersions([{...older,updatedAt:'2026-12-11T14:00:00+07:00'},newest])[0].articleCount,older.articleCount);
 const html=renderReportHistory(historyFixture,'2026-12-11');
-assert.match(html,/13:30/);assert.match(html,/\+7 tin so với bản trước/);assert.match(html,/Xem 2 phiên bản trước đó/);assert.match(html,/48 bản cập nhật/);assert.match(html,/Giả định và giới hạn/);
+assert.match(html,/13:30/);assert.match(html,/\+7 tin so với bản trước/);assert.match(html,/Xem toàn bộ lịch sử/);assert.match(html,/48 bản cập nhật/);assert.match(html,/Giả định và giới hạn/);
+assert.equal((html.match(/class="revision"/g)||[]).length,1,'Homepage must not embed the archive');
+const many=Array.from({length:48},(_,i)=>({...newest,updatedAt:new Date(Date.UTC(2026,11,11,13,i)).toISOString(),overviewVi:'Edition '+i}));
+assert.equal((renderReportHistory(many,'2026-12-11',{full:true,page:2}).match(/class="revision"/g)||[]).length,8);
+assert.match(renderReportHistory(many,'2026-12-11',{full:true,page:2}),/page=3/);
 assert.match(renderReportHistory([],''),/Chưa có phiên bản được lưu/);
 assert.ok(!renderReportHistory([{...newest,overviewVi:'<img src=x onerror=alert(1)>'}],'2026-12-11').includes('<img'));
-assert.equal(renderReportHistory([{...newest,outlookVi:'',assumptionsVi:''}],'2026-12-11').includes('<h4>Triển vọng'),false);
+assert.equal(renderReportHistory([{...newest,outlookVi:'',assumptionsVi:''}],'2026-12-11').includes('<h3>Triển vọng'),false);
 console.log('report history tests passed: chronological ordering, consecutive dedupe, count changes, timezone, invalid dates, empty and escaping');

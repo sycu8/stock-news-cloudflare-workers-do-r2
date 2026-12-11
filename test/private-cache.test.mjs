@@ -73,7 +73,7 @@ try {
   const error = await worker.fetch(new Request(`https://vietstock.info/portfolio?date=${date}`), { ...env, DB: { prepare() { throw new Error('Fixture DB unavailable'); } } }, {});
   assert.equal(error.status, 500); assertPrivate(error);
   await persistMorningBrief(env, { reportDate: date, generatedAt: hsx.fetchedAt, executiveBriefVi: 'Shared', personalizedNoteVi: 'PRIVATE' });
-  assert.equal(store.get(`brief:morning:${date}`).personalizedNoteVi, undefined);
+  assert.equal(store.get(`brief:morning:evidence-v1:${date}`).personalizedNoteVi, undefined);
   assert.equal((await loadMorningBrief(env, date)).personalizedNoteVi, undefined);
 } finally { globalThis.fetch = originalFetch; }
 console.log('private cache tests passed (two users, portfolio/briefing, redirects/errors, shared brief isolation)');

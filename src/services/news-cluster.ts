@@ -51,13 +51,8 @@ export function buildClusterKeyForArticle(title: string, publishedAt: string): s
 }
 
 function clusterKey(title: string, publishedAt: string): string {
-  const dateHour = publishedAt.slice(0, 13);
-  const normalized = normalizeTitle(title)
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 10)
-    .join(" ");
-  return `${dateHour}::${normalized}`;
+  // Full title preserves company, currency, period and number distinctions; never use a ten-word prefix.
+  return `${publishedAt.slice(0,10)}::${title.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim()}`;
 }
 
 function normalizeTitle(input: string): string {

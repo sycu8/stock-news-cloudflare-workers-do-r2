@@ -15,7 +15,7 @@ function walk(dir) {
 
 function patchFile(file) {
   let src = fs.readFileSync(file, "utf8");
-  const next = src.replace(/from "(\.\.?\/[^"]+)";/g, (m, spec) => {
+  const next = src.replace(/from ["'](\.\.?\/[^"']+)["'];/g, (m, spec) => {
     if (spec.endsWith(".js")) return m;
     return `from "${spec}.js";`;
   });

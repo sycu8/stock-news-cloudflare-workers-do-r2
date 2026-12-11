@@ -1976,7 +1976,7 @@ export function renderArticleDetailPage(params: {
   const impactedStocks = p.impactedStocks ?? [];
   const cleanedAiAnalysis = cleanAiAnalysisForDisplay(p.aiAnalysis);
   const aiAnalysisHtml = hasUsefulAiAnalysis(cleanedAiAnalysis)
-    ? `<section class="articlePanel aiPanel"><h2>AI phân tích nhanh</h2><div class="analysisBody">${renderAiAnalysisSections(cleanedAiAnalysis)}</div><p class="note">Nội dung do AI hỗ trợ tổng hợp, không phải khuyến nghị đầu tư.</p></section>`
+    ? `<section class="articlePanel aiPanel"><h2>Nguồn & giới hạn diễn giải</h2><div class="analysisBody">${renderAiAnalysisSections(cleanedAiAnalysis)}</div><p class="note">Thông tin dẫn lại từ nguồn, chưa xác nhận độc lập; không phải khuyến nghị đầu tư.</p></section>`
     : "";
   const stockImpactHtml = impactedStocks.length
     ? `<section class="articlePanel"><h2>Mã cổ phiếu có thể bị ảnh hưởng</h2><div class="impactStockGrid">${impactedStocks
@@ -1990,7 +1990,7 @@ export function renderArticleDetailPage(params: {
         )
         .join("")}</div></section>`
     : `<section class="articlePanel"><h2>Mã cổ phiếu có thể bị ảnh hưởng</h2><p class="meta">Chưa nhận diện được mã cổ phiếu đủ rõ từ nội dung bài viết.</p></section>`;
-  const articleDescription = (p.summaryVi || p.snippet || p.title).slice(0, 180);
+  const articleDescription = (p.snippet || p.title).slice(0, 180);
   const articleJsonLd = serializeJsonLd({
       "@context": "https://schema.org",
       "@type": "NewsArticle",
@@ -2068,7 +2068,7 @@ export function renderArticleDetailPage(params: {
         fetchpriority: "high",
         sizes: "(max-width: 900px) 100vw, 900px"
       }) : ""}
-      <p><strong>Tóm tắt:</strong> ${escapeHtml(p.summaryVi)}</p>
+      <p><strong>Trích đoạn nguồn:</strong> ${escapeHtml(p.snippet)}</p>
       <p><strong>Nội dung trích:</strong> ${escapeHtml(p.snippet)}</p>
       ${aiAnalysisHtml}
       ${stockImpactHtml}

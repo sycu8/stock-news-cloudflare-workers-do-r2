@@ -6,7 +6,7 @@ for(const appearance of ['light','dark']){
  const brief=renderMorningBriefing({...common,report:reportFixture,morningBrief:briefFixture});
  const markets=renderMarketsDesk(common);
  for(const html of [brief,markets]){
-  assert.equal((html.match(/<h1>/g)||[]).length,1);
+  assert.equal((html.match(/<h1(?:\s|>)/g)||[]).length,1);
   assert.match(html,/Be Vietnam Pro/);
   assert.match(html,/Bản tổng hợp tạo lúc 08:15 11\/12\/2026/);
   assert.match(html,/href="\/briefing"/);assert.match(html,/href="\/markets"/);
