@@ -8,7 +8,7 @@ export type ClaimKind = 'FACT' | 'CALCULATION' | 'SIGNAL' | 'INTERPRETATION' | '
 export interface EvidenceItem { id: string; articleId: number; url: string; publisher: string; title: string; quote: string; sourceAt: string; observedAt: string; }
 export interface EvidenceClaim { kind: 'UNVERIFIED_INFORMATION'; evidence: EvidenceItem; }
 export interface GateResult { accepted: boolean; claims: EvidenceClaim[]; reasons: string[]; }
-const knownPublishers = new Set(['vietstock.vn','cafef.vn','vnexpress.net','cnbc.com','hsx.vn']);
+const knownPublishers = new Set(['vietstock.vn','cafef.vn','vnexpress.net','cnbc.com','hsx.vn','federalreserve.gov','sec.gov']);
 const unsafeInstruction = /ignore.{0,40}(instructions|prompt)|system\s*(prompt|message)|bỏ qua.{0,30}(chỉ dẫn|hướng dẫn)|<\/?(?:script|iframe)|(?:api[_ -]?key|password|mật khẩu)\s*[:=]/i;
 export const normalizedText = (s: string) => stripHtml(s).normalize('NFC').replace(/\s+/g,' ').trim();
 export function canonicalEvidenceUrl(raw: string): string | null {
