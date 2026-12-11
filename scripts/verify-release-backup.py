@@ -2,6 +2,9 @@ import sqlite3,sys,hashlib,json
 from pathlib import Path
 sqlfile,migration,dbfile=sys.argv[1:]
 con=sqlite3.connect(dbfile)
+# Only this disposable local rehearsal database uses relaxed disk durability.
+con.execute('PRAGMA journal_mode=MEMORY')
+con.execute('PRAGMA synchronous=OFF')
 con.executescript(Path(sqlfile).read_text(encoding='utf-8'))
 assert con.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
 def anchors():

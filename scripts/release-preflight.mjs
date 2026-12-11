@@ -59,8 +59,8 @@ if(!applied){
   const download=await fetch(result.result.signed_url,{signal:AbortSignal.timeout(120000)});
   assert.ok(download.ok,'Backup download failed');
   const sqlfile=join(dir,'backup.sql');writeFileSync(sqlfile,Buffer.from(await download.arrayBuffer()));
-  const restore=spawnSync('python3',['scripts/verify-release-backup.py',sqlfile,'migrations/0006_article_provenance.sql',join(dir,'restored.db')],{encoding:'utf8',timeout:180000});
-  if(restore.status!==0)throw new Error('Local backup restore/migration rehearsal failed: '+restore.stderr.slice(0,500));
+  const restore=spawnSync('python3',['scripts/verify-release-backup.py',sqlfile,'migrations/0006_article_provenance.sql',join(dir,'restored.db')],{encoding:'utf8',timeout:300000});
+  if(restore.status!==0)throw new Error('Local backup restore/migration rehearsal failed: '+JSON.stringify({status:restore.status,signal:restore.signal,error:restore.error?.code,stderr:restore.stderr.slice(0,500)}));
   console.log('Backup rehearsal:',restore.stdout.trim());
   if(applying){
    const migration=readFileSync('migrations/0006_article_provenance.sql','utf8');
