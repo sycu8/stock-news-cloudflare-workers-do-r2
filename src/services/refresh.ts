@@ -42,7 +42,7 @@ import { buildDailyInvestorSnapshot, persistInvestorDailySnapshot } from "./inve
 
 const DAILY_CACHE_KEY = "today-report-cache";
 const LAST_GOOD_FEED_KEY = "today-report-last-good";
-const HOME_HTML_CACHE_PREFIX = "home-html:v5";
+const HOME_HTML_CACHE_PREFIX = "home-html:v6";
 const MARKET_BUNDLE_CACHE_KEY = "market-feed-bundle:v1";
 const REPORT_HISTORY_PREFIX = "report-history";
 const ENRICH_CONCURRENCY = 4;

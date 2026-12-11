@@ -1,6 +1,7 @@
+import {marketFixture,emptyMarketFixture,reportFixture,briefFixture} from './brief-markets-fixture.mjs';
 import http from 'node:http';
 import {renderHomePage,renderArticleDetailPage} from '../.tmp-test/ui/render.js';
-import {renderPortfolioDesk} from '../.tmp-test/ui/investor-desk.js';
+import {renderPortfolioDesk,renderMorningBriefing,renderMarketsDesk} from '../.tmp-test/ui/investor-desk.js';
 import {renderCalendarPage} from '../.tmp-test/ui/calendar.js';
 import {fontResponse} from '../.tmp-test/ui/font-assets.js';
 import {fixture} from './newsroom-preview.mjs';
@@ -15,6 +16,8 @@ if(process.argv.includes('--serve')) http.createServer(async(req,res)=>{
  const appearance=/sn_theme=dark/.test(req.headers.cookie||'')?'dark':'light';
  let html;
  if(u.pathname==='/article')html=renderArticleDetailPage({...articleFixture,appearance});
+ else if(u.pathname==='/briefing')html=renderMorningBriefing({reportDate:'2026-12-11',snap:u.searchParams.has('empty')?emptyMarketFixture:marketFixture,report:u.searchParams.has('empty')?{...reportFixture,overviewVi:'',outlookVi:'',assumptionsVi:''}:reportFixture,morningBrief:u.searchParams.has('empty')?null:briefFixture,appearance});
+ else if(u.pathname==='/markets')html=renderMarketsDesk({reportDate:'2026-12-11',snap:u.searchParams.has('empty')?emptyMarketFixture:marketFixture,appearance});
  else if(u.pathname==='/calendar')html=renderCalendarPage(u.searchParams.has('empty')?[]:calendarFixture,'2026-12-11',appearance);
  else if(u.pathname==='/portfolio')html=renderPortfolioDesk({reportDate:'2026-12-11',symbols:['FPT','VNM','HPG'],articles:u.searchParams.has('empty')?[]:fixture.articles,impactFn:()=>3,appearance,formInputValue:'FPT, VNM, HPG',showOnboarding:u.searchParams.has('onboarding')});
  else if(u.pathname==='/'){const q=u.searchParams.get('q')||'';html=renderHomePage({...fixture,appearance,q,articles:fixture.articles.filter(a=>a.title.toLowerCase().includes(q.toLowerCase()))});}
