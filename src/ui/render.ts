@@ -1,3 +1,4 @@
+export { renderHomePage } from "./newsroom";
 import { articleTimeLabel, sourcePublicationTime, publisherIdForUrl, type TimestampStatus } from "../services/article-provenance";
 import type {
   CafeFMarketSnapshot,
@@ -45,7 +46,7 @@ function homeMediaDetailHref(item: MediaItemRecord, fallbackReportDateKey: strin
   });
 }
 
-interface HomePageParams {
+export interface HomePageParams {
   dateLabel: string;
   report: DailyReport;
   mediaItems?: MediaItemRecord[];
@@ -73,7 +74,7 @@ interface HomePageParams {
   appearance?: Appearance;
 }
 
-export function renderHomePage({
+export function renderLegacyHomePage({
   dateLabel,
   report,
   mediaItems = [],
