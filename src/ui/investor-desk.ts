@@ -1,6 +1,7 @@
 import { articleTimeLabel } from "../services/article-provenance";
 import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
 import { productHeader, productStyles, productFooter, supportingPageStyles } from "./product-shell";
+import {renderEvidenceLinks,evidenceStyles} from './source-evidence';
 import type { DailyReport, StoredArticle } from "../types";
 import type { InvestorDailySnapshot } from "../services/investor-intel";
 import type { MorningBrief } from "../services/morning-brief";
@@ -294,9 +295,10 @@ export function renderMorningBriefing(params: {
     : `<p class="emptyData">${fallback}</p>`;
   const headlines = snap.topHeadlines.map(h=>`<li><a href="${escAttr(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.title)} ↗</a></li>`).join("");
   const inner = `<div class="deskHero"><h1>Điểm tin sáng</h1><p>Những diễn biến cần đọc trước khi bắt đầu ngày mới.</p><p class="dataMeta">Ngày bản tin: ${esc(formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`))} · Bản tổng hợp tạo lúc ${esc(snapshotTime(snap.generatedAt))}</p></div>
-  <div class="briefLayout"><div class="briefMain">
-    ${morningBrief?.executiveBriefVi?.trim() ? `<section class="deskCard briefLead"><h2>Điểm chính hôm nay</h2>${paragraphs(morningBrief.executiveBriefVi,"")}<p class="dataNote">AI hỗ trợ tổng hợp · Tạo lúc ${esc(snapshotTime(morningBrief.generatedAt))}</p>${morningBrief.personalizedNoteVi ? `<p class="dataNote"><strong>Mã bạn theo dõi:</strong> ${esc(morningBrief.personalizedNoteVi)}</p>` : ''}</section>` : ''}
+  <style>${evidenceStyles}</style><div class="briefLayout"><div class="briefMain">
+    ${morningBrief?.executiveBriefVi?.trim() ? `<section class="deskCard briefLead"><h2>Điểm chính hôm nay</h2>${paragraphs(morningBrief.executiveBriefVi,"")}<p class="dataNote">Tổng hợp dẫn nguồn · Tạo lúc ${esc(snapshotTime(morningBrief.generatedAt))}. Chưa xác nhận độc lập nội dung nguồn.</p>${morningBrief.personalizedNoteVi ? `<p class="dataNote"><strong>Mã bạn theo dõi:</strong> ${esc(morningBrief.personalizedNoteVi)}</p>` : ''}</section>` : ''}
     <section class="deskCard briefSection ${morningBrief?.executiveBriefVi?.trim() ? '' : 'briefLead'}"><h2>Bối cảnh &amp; triển vọng</h2><h3>Tổng quan</h3>${paragraphs(report.overviewVi,'Chưa có tổng quan cho ngày này.')}<h3>Triển vọng</h3>${paragraphs(report.outlookVi,'Chưa có nhận định triển vọng.')}<h3>Giả định cần theo dõi</h3>${paragraphs(report.assumptionsVi,'Chưa có giả định được công bố trong bản tin.')}</section>
+    ${report.evidence?.length?`<section class="deskCard briefSection"><h2>Nguồn của bản tổng hợp</h2>${renderEvidenceLinks(report.evidence)}<p class="dataNote">Xuất bản lúc ${esc(snapshotTime(report.publicationAt??''))} · <a href="/transparency">Phương pháp & giới hạn</a></p></section>`:''}
   </div><aside class="briefAside"><section class="deskCard briefSection"><h2>Tâm lý thị trường</h2>${sentimentCard(snap)}<a class="btn secondary" href="/markets?date=${encodeURIComponent(reportDate)}" style="margin-top:20px">Xem dữ liệu thị trường →</a></section>
   <section class="deskCard briefSection"><h2>Tin ưu tiên đọc</h2>${headlines ? `<ul class="headlineList">${headlines}</ul>` : '<p class="emptyData">Chưa có tin ưu tiên cho ngày này.</p>'}<p class="dataNote">Liên kết mở tài liệu nguồn.</p></section></aside></div><p class="dataNote">Nội dung tham khảo, không phải khuyến nghị đầu tư.</p>`;
   return deskShell({title:"Điểm tin sáng",nav:"briefing",inner,appearance,returnPath:"/briefing"});

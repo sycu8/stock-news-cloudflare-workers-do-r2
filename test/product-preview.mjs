@@ -1,4 +1,6 @@
 import {renderApiDocsHtml} from "../.tmp-test/services/agent-discovery.js";
+import {renderHistoryPage} from '../.tmp-test/ui/history-page.js';
+import {renderTransparencyPage} from '../.tmp-test/ui/transparency.js';
 import {historyFixture,stockFixture,statusFixture,adminFixture} from './supporting-fixture.mjs';
 import {renderStockPage} from '../.tmp-test/ui/stocks.js';
 import {renderStatusPage} from '../.tmp-test/ui/status.js';
@@ -24,7 +26,9 @@ if(process.argv.includes('--serve')) http.createServer(async(req,res)=>{
  if(req.method!=='GET'){res.writeHead(405);res.end('Preview only; no data mutations');return;}
  const appearance=/sn_theme=dark/.test(req.headers.cookie||'')?'dark':'light';
  let html;
- if(u.pathname==='/docs/api')html=renderApiDocsHtml(u.origin,appearance);
+ if(u.pathname==='/history')html=renderHistoryPage(u.searchParams.has('empty')?[]:historyFixture,u.searchParams.get('date')||'2026-12-11',Number(u.searchParams.get('page'))||1,appearance);
+ else if(u.pathname==='/transparency')html=renderTransparencyPage(appearance,u.searchParams.get('lang')==='en'?'en':'vi');
+ else if(u.pathname==='/docs/api')html=renderApiDocsHtml(u.origin,appearance);
  else if(u.pathname==='/stocks/FPT')html=renderStockPage(stockFixture,appearance);
  else if(u.pathname==='/status')html=renderStatusPage({...statusFixture,appearance});
  else if(u.pathname==='/notify')html=renderNotifyPage({botUsername:null,configured:false,subscriberCount:0,baseUrl:u.origin,appearance});

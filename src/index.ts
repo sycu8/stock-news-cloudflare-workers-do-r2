@@ -28,6 +28,9 @@ import { explainNewsImpact } from "./services/summarizer";
 import type { Env, NewsSourceRecord, NewsSourceType } from "./types";
 import { formatVietnamDateDisplay } from "./utils/date";
 import { renderArticleDetailPage, renderHomePage, renderVNIndexChart } from "./ui/render";
+import { renderHistoryPage } from "./ui/history-page";
+import { renderTransparencyPage } from "./ui/transparency";
+import { getReportHistory } from "./services/refresh";
 import { renderNotifyPage } from "./ui/notify";
 import { renderStatusPage } from "./ui/status";
 import { renderCalendarPage } from "./ui/calendar";
@@ -594,6 +597,14 @@ async function buildDeskSnapshotForDate(env: Env, reportDate: string) {
     })
   };
 }
+
+app.get("/history", async (c) => {
+  const date=deskReportDate(c);
+  const page=Math.max(1,Math.min(6,Number.parseInt(c.req.query('page')||'1',10)||1));
+  const entries=await getReportHistory(c.env,date);
+  return c.html(renderHistoryPage(entries,date,page,readAppearance(c)),200,{'cache-control':htmlCacheControl()});
+});
+app.get("/transparency", (c) => c.html(renderTransparencyPage(readAppearance(c),c.req.query('lang')==='en'?'en':'vi'),200,{'cache-control':htmlCacheControl()}));
 
 app.get("/desk", async (c) => {
   try {

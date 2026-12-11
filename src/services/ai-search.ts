@@ -35,7 +35,7 @@ async function embedTexts(env: Env, texts: string[]): Promise<number[][] | null>
 }
 
 function lexicalScore(q: string, article: StoredArticle): number {
-  const hay = `${article.title} ${article.summaryVi ?? ""} ${article.snippet}`.toLowerCase();
+  const hay = `${article.title} ${article.snippet}`.toLowerCase();
   const tokens = q
     .toLowerCase()
     .split(/\s+/g)
@@ -56,20 +56,21 @@ export async function searchArticlesWithCloudflareAi(env: Env, q: string, articl
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 40);
-  const shortlist = lexical.length ? lexical.map((x) => x.article) : base.slice(0, 40);
+  const shortlist = lexical.map((x) => x.article);
+  if (!shortlist.length) return [];
 
   const embeddings = await embedTexts(
     env,
-    [query, ...shortlist.map((a) => `${a.title}\n${a.summaryVi ?? a.snippet}`)]
+    [query, ...shortlist.map((a) => `${a.title}\n${a.snippet}`)]
   );
-  if (!embeddings || embeddings.length < 2) {
+  if (!embeddings || embeddings.length !== shortlist.length + 1 || !embeddings.every(v => Array.isArray(v) && v.length > 0 && v.length === embeddings[0]?.length && v.every(Number.isFinite) && v.some(x=>x!==0))) {
     return shortlist.slice(0, limit).map((a, idx) => ({
       title: a.title,
-      summaryVi: a.summaryVi,
+      summaryVi: a.snippet || null,
       sourceName: a.sourceName,
       url: a.url,
       publishedAt: a.publishedAt,
-      score: Number((1 - idx * 0.01).toFixed(4))
+      score: lexicalScore(query, a)
     }));
   }
 
@@ -83,7 +84,7 @@ export async function searchArticlesWithCloudflareAi(env: Env, q: string, articl
       const score = semantic * 0.75 + lexi * 0.25;
       return {
         title: a.title,
-        summaryVi: a.summaryVi,
+        summaryVi: a.snippet || null,
         sourceName: a.sourceName,
         url: a.url,
         publishedAt: a.publishedAt,

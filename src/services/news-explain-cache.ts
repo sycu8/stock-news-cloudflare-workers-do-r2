@@ -3,7 +3,7 @@ import { getFxMarketSnapshot, getGoldMarketSnapshot } from "./market-extra";
 import { getHSXMarketSnapshot } from "./hsx-market";
 import { explainNewsImpact } from "./summarizer";
 
-const EXPLAIN_CACHE_PREFIX = "news-explain:v2";
+const EXPLAIN_CACHE_PREFIX = "news-explain:evidence-v1";
 const EXPLAIN_REFRESH_STATE_KEY = `${EXPLAIN_CACHE_PREFIX}:refresh-state`;
 const EXPLAIN_TTL_SECONDS = 60 * 60 * 12;
 const EXPLAIN_MAX_AGE_MS = 30 * 60 * 1000;
@@ -11,6 +11,7 @@ const EXPLAIN_PRECOMPUTE_LIMIT = 36;
 const EXPLAIN_PRECOMPUTE_CONCURRENCY = 4;
 
 interface CachedExplanation {
+  evidenceSignature: string;
   explanation: string;
   generatedAt: string;
   marketSignature: string;
@@ -24,11 +25,11 @@ interface RefreshState {
 
 export async function getOrCreateCachedExplanation(
   env: Env,
-  article: Pick<StoredArticle, "title" | "sourceName" | "snippet" | "summaryVi" | "url">
+  article: Pick<StoredArticle, "title" | "sourceName" | "snippet" | "summaryVi" | "url"> & Partial<StoredArticle>
 ): Promise<string> {
   const key = cacheKeyForUrl(article.url);
   const cached = await env.CACHE.get(key, "json");
-  if (cached && typeof cached === "object" && typeof (cached as CachedExplanation).explanation === "string") {
+  if (cached && typeof cached === "object" && typeof (cached as CachedExplanation).explanation === "string" && (cached as CachedExplanation).evidenceSignature === evidenceSignature(article)) {
     return (cached as CachedExplanation).explanation;
   }
   const explanation = await explainNewsImpact(article, env);
@@ -37,7 +38,8 @@ export async function getOrCreateCachedExplanation(
     JSON.stringify({
       explanation,
       generatedAt: new Date().toISOString(),
-      marketSignature: "on-demand"
+      marketSignature: "on-demand",
+      evidenceSignature: evidenceSignature(article)
     } satisfies CachedExplanation),
     { expirationTtl: EXPLAIN_TTL_SECONDS }
   );
@@ -66,7 +68,7 @@ export async function precomputeExplainCacheIfNeeded(
   if (!articles.length) {
     return { refreshed: false, reason: "no-articles", signature: "none" };
   }
-  const signature = await buildMarketSignature(env);
+  const signature = articles.map(a=>[a.url,a.title,a.sourcePublishedAt,a.timestampStatus].join("|")).sort().join("\n");
   const stateRaw = await env.CACHE.get(EXPLAIN_REFRESH_STATE_KEY, "json");
   const state = isRefreshState(stateRaw) ? stateRaw : null;
   const ageMs = state ? Math.max(0, Date.now() - Date.parse(state.generatedAt)) : Number.POSITIVE_INFINITY;
@@ -75,10 +77,8 @@ export async function precomputeExplainCacheIfNeeded(
     : !state
       ? "first-build"
       : state.marketSignature !== signature
-        ? "market-changed"
-        : ageMs > EXPLAIN_MAX_AGE_MS
-          ? "expired-30m"
-          : "";
+        ? "evidence-changed"
+        : "";
 
   if (!reason) {
     return { refreshed: false, reason: "fresh-cache", signature };
@@ -89,7 +89,7 @@ export async function precomputeExplainCacheIfNeeded(
     .slice()
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
     .slice(0, cap);
-  const marketContext = buildMarketContextFromSignature(signature);
+  const marketContext = "";
 
   for (let i = 0; i < targetArticles.length; i += EXPLAIN_PRECOMPUTE_CONCURRENCY) {
     const batch = targetArticles.slice(i, i + EXPLAIN_PRECOMPUTE_CONCURRENCY);
@@ -102,7 +102,8 @@ export async function precomputeExplainCacheIfNeeded(
             JSON.stringify({
               explanation,
               generatedAt: new Date().toISOString(),
-              marketSignature: signature
+              marketSignature: signature,
+              evidenceSignature: evidenceSignature(article)
             } satisfies CachedExplanation),
             { expirationTtl: EXPLAIN_TTL_SECONDS }
           );
@@ -163,3 +164,5 @@ function hashFNV1a(input: string): string {
   }
   return (hash >>> 0).toString(16);
 }
+
+function evidenceSignature(a: Partial<StoredArticle>): string { return JSON.stringify([a.title,a.snippet,a.sourcePublishedAt,a.observedAt,a.timestampStatus]); }

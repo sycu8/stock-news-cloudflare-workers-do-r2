@@ -24,7 +24,7 @@ export function generateTodayRssXml(params: {
       const title = escapeXml(a.title);
       const path = buildArticleDetailHrefFromPublished(a);
       const link = escapeXml(`${base}${path}`);
-      const desc = escapeXml(a.summaryVi ?? a.snippet);
+      const desc = escapeXml(a.snippet);
       return `
     <item>
       <title>${title}</title>

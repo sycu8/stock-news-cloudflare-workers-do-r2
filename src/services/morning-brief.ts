@@ -1,14 +1,17 @@
 import type { DailyReport, Env, StoredArticle } from "../types";
 import { filterArticlesForPortfolio } from "./portfolio-watchlist";
 import { summarizeMorningExecutiveBrief } from "./summarizer";
+import { loadCheckedPublication } from './content-engine';
 
-const BRIEF_CACHE_PREFIX = "brief:morning:";
+const BRIEF_CACHE_PREFIX = "brief:morning:evidence-v1:";
 
 export interface MorningBrief {
   reportDate: string;
   generatedAt: string;
   executiveBriefVi: string;
   personalizedNoteVi?: string;
+  publicationId?: string;
+  evidence?: import('./fact-gate').EvidenceClaim[];
 }
 
 export async function loadMorningBrief(env: Env, reportDate: string): Promise<MorningBrief | null> {
@@ -16,11 +19,13 @@ export async function loadMorningBrief(env: Env, reportDate: string): Promise<Mo
   if (!raw || typeof raw !== "object") return null;
   const b = raw as MorningBrief;
   if (!b.reportDate || typeof b.executiveBriefVi !== "string") return null;
-  return { reportDate: b.reportDate, generatedAt: b.generatedAt, executiveBriefVi: b.executiveBriefVi };
+  const publication=await loadCheckedPublication(env,reportDate);
+  if (b.publicationId !== publication?.inputHash) return null;
+  return { reportDate: b.reportDate, generatedAt: b.generatedAt, executiveBriefVi: b.executiveBriefVi,publicationId:b.publicationId,evidence:publication?.claims };
 }
 
 export async function persistMorningBrief(env: Env, brief: MorningBrief): Promise<void> {
-  await env.CACHE.put(`${BRIEF_CACHE_PREFIX}${brief.reportDate}`, JSON.stringify({ reportDate: brief.reportDate, generatedAt: brief.generatedAt, executiveBriefVi: brief.executiveBriefVi }), {
+  await env.CACHE.put(`${BRIEF_CACHE_PREFIX}${brief.reportDate}`, JSON.stringify({ reportDate: brief.reportDate, generatedAt: brief.generatedAt, executiveBriefVi: brief.executiveBriefVi,publicationId:brief.publicationId }), {
     expirationTtl: 60 * 60 * 24 * 14
   });
 }
@@ -44,15 +49,18 @@ export async function generateMorningBriefIfNeeded(
   const existing = await loadMorningBrief(env, reportDate);
   if (existing) return existing;
 
-  const executiveBriefVi = await summarizeMorningExecutiveBrief(reportDate, report, articles, env);
+  const publication=await loadCheckedPublication(env,reportDate);
+  const executiveBriefVi = publication?.report.overviewVi ?? await summarizeMorningExecutiveBrief(reportDate, report, articles, env);
   const personalizedNoteVi = buildPersonalizedBriefNote(articles, watchSymbols);
 
   const brief: MorningBrief = {
     reportDate,
     generatedAt: new Date().toISOString(),
     executiveBriefVi,
-    personalizedNoteVi
+    personalizedNoteVi,
+    publicationId:publication?.inputHash,
+    evidence:publication?.claims
   };
-  await persistMorningBrief(env, brief);
+  if(publication)await persistMorningBrief(env, brief);
   return brief;
 }

@@ -1,3 +1,4 @@
+import { uniqueEvidenceArticles } from "./fact-gate";
 import type { StoredArticle } from "../types";
 import { stripHtml } from "../utils/text";
 
@@ -57,8 +58,8 @@ export function analyzeSentimentForArticles(articles: StoredArticle[]): Sentimen
   let neutral = 0;
   let negative = 0;
   let score = 0;
-  for (const a of articles) {
-    const one = classifySentimentText(`${a.title}\n${a.summaryVi ?? ""}\n${a.snippet}`);
+  for (const a of uniqueEvidenceArticles(articles)) {
+    const one = classifySentimentText(`${a.title}\n${a.snippet}`);
     score += one.score;
     if (one.label === "positive") positive += 1;
     else if (one.label === "negative") negative += 1;

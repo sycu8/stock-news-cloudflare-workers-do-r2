@@ -1,3 +1,4 @@
+import { prepareEvidencePublication, commitCheckedPublication, loadCheckedPublication, emptyEvidenceReport } from "./content-engine";
 import {
   ensureDefaultSources,
   getArticlesByDate,
@@ -40,9 +41,9 @@ import { defaultNoFeedOverviewCopy } from "./vietnam-holidays";
 import { hotScore } from "./article-heat";
 import { buildDailyInvestorSnapshot, persistInvestorDailySnapshot } from "./investor-intel";
 
-const DAILY_CACHE_KEY = "today-report-cache";
-const LAST_GOOD_FEED_KEY = "today-report-last-good";
-const HOME_HTML_CACHE_PREFIX = "home-html:v7";
+const DAILY_CACHE_KEY = "today-report-cache:v21";
+const LAST_GOOD_FEED_KEY = "today-report-last-good:v21";
+const HOME_HTML_CACHE_PREFIX = "home-html:v21";
 const MARKET_BUNDLE_CACHE_KEY = "market-feed-bundle:v1";
 const REPORT_HISTORY_PREFIX = "report-history";
 const ENRICH_CONCURRENCY = 4;
@@ -277,17 +278,11 @@ export async function refreshDailyNews(env: Env): Promise<RefreshResult> {
 
   const finalizedArticles = await getArticlesByDate(env.DB, reportDate);
   const sentiment = analyzeSentimentForArticles(finalizedArticles);
-  const report = await summarizeDailyOverview(reportDate, finalizedArticles, env);
-  await upsertDailyReport(env.DB, report);
+  const candidate = await prepareEvidencePublication(env, reportDate, finalizedArticles);
+  const report = candidate.report;
   const mediaItems = await loadDailyMedia(env, reportDate);
-  await appendReportHistory(env, reportDate, {
-    updatedAt: new Date().toISOString(),
-    overviewVi: report.overviewVi,
-    outlookVi: report.outlookVi,
-    assumptionsVi: report.assumptionsVi,
-    articleCount: report.articleCount,
-    sentiment
-  });
+  await persistPublicationCandidate(env,candidate,sentiment);
+  console.log("publication_decision", JSON.stringify({reportDate,reason:candidate.reason,published:candidate.changed,aiRequests:0}));
   const dedupedArticles = collapseDuplicateNews(finalizedArticles);
   const reportHistory = await getReportHistory(env, reportDate);
   const { marketSnapshot, hsxMarketSnapshot, fxMarketSnapshot, goldMarketSnapshot } = await loadFreshMarketBundle(env, [
@@ -325,7 +320,7 @@ export async function refreshDailyNews(env: Env): Promise<RefreshResult> {
     feedOkCount,
     feedErrorCount,
     feedTotalCount: feedHealth.length,
-    aiOk: Boolean(env.AI || env.OPENAI_API_KEY),
+    aiOk: false,
     articleCount: finalizedArticles.length
   });
   try {
@@ -429,7 +424,7 @@ export async function getFeedByDate(
           reportDate,
           report: {
             ...typed.report,
-            overviewVi: `${typed.report.overviewVi}${staleSuffix}`
+            overviewVi: typed.report.overviewVi
           },
           articles: deduped.slice(offset, offset + pageSize),
           mediaItems: Array.isArray(typed.mediaItems) ? typed.mediaItems : [],
@@ -447,7 +442,7 @@ export async function getFeedByDate(
   }
 
   const [report, paged, mediaItems, marketBundle, reportHistory] = await Promise.all([
-    getDailyReport(env.DB, reportDate),
+    loadCheckedPublication(env, reportDate).then(p => p?.report ?? emptyEvidenceReport(reportDate)),
     getArticlesByDatePaged({
       db: env.DB,
       reportDate,
@@ -481,7 +476,7 @@ export async function getFeedByDate(
           reportDate,
           report: {
             ...typed.report,
-            overviewVi: `${typed.report.overviewVi} Latest available update: ${staleMinutes} mins ago.`
+            overviewVi: typed.report.overviewVi
           },
           articles: merged.slice(offset, offset + pageSize),
           mediaItems: Array.isArray(typed.mediaItems) ? typed.mediaItems : [],
@@ -522,20 +517,30 @@ export async function getFeedByDate(
   };
 }
 
+export async function persistPublicationCandidate(env:Env,candidate:import('./content-engine').PublicationCandidate,sentiment?:ReportHistoryEntry['sentiment']):Promise<void> {
+  if(!candidate.changed||!candidate.publication)return;
+  const p=candidate.publication,report=p.report;
+  // Commit marker last: failed D1/history writes remain retryable. KV is not a distributed lock.
+  await upsertDailyReport(env.DB,report);
+  await appendReportHistory(env,report.reportDate,{publicationId:p.inputHash,updatedAt:p.publishedAt,overviewVi:report.overviewVi,outlookVi:report.outlookVi,assumptionsVi:report.assumptionsVi,articleCount:report.articleCount,evidence:p.claims,sentiment});
+  await commitCheckedPublication(env,p);
+}
+
 async function appendReportHistory(env: Env, reportDate: string, entry: ReportHistoryEntry): Promise<void> {
   const key = `${REPORT_HISTORY_PREFIX}:${reportDate}`;
   const current = await getReportHistory(env, reportDate);
+  if (entry.publicationId && current[0]?.publicationId === entry.publicationId) return;
   const next = [entry, ...current];
   // Keep latest 48 entries/day (~4 hours if refreshing every 5 minutes).
   await env.CACHE.put(key, JSON.stringify(next.slice(0, 48)), { expirationTtl: 60 * 60 * 24 * 3 });
 }
 
-async function getReportHistory(env: Env, reportDate: string): Promise<ReportHistoryEntry[]> {
+export async function getReportHistory(env: Env, reportDate: string): Promise<ReportHistoryEntry[]> {
   const key = `${REPORT_HISTORY_PREFIX}:${reportDate}`;
   const raw = await env.CACHE.get(key, "json");
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((x) => x && typeof x === "object")
+    .filter((x) => x && typeof x === "object" && typeof x.updatedAt === "string")
     .map((x) => x as ReportHistoryEntry)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

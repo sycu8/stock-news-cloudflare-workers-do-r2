@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {collectEvidence,validateClaims,checkedCalculation,uniqueEvidenceArticles} from '../.tmp-test/services/fact-gate.js';
+import {prepareEvidencePublication,loadCheckedPublication,PUBLICATION_PREFIX} from '../.tmp-test/services/content-engine.js';
+import {persistPublicationCandidate,getReportHistory} from '../.tmp-test/services/refresh.js';
+import {searchArticlesWithCloudflareAi} from '../.tmp-test/services/ai-search.js';
+import {sqliteFixture} from './sqlite-fixture.mjs';
+import {getDailyReport} from '../.tmp-test/db.js';
+import worker from '../.tmp-test/index.js';
+import {generateMorningBriefIfNeeded,loadMorningBrief} from '../.tmp-test/services/morning-brief.js';
+const date='2026-12-11', now=Date.parse(date+'T06:00:00Z');
+const a={id:1,title:'FPT công bố doanh thu 10 tỷ VND trong quý III',url:'https://cafef.vn/fpt.htm',sourceName:'CafeF',sourceId:'cafef',snippet:'Thông tin từ nguồn',summaryVi:'FAKE AI: 999 tỷ USD',publishedAt:date+'T05:00:00Z',sourcePublishedAt:date+'T05:00:00Z',observedAt:date+'T05:05:00Z',timestampStatus:'source'};
+const evidence=await collectEvidence([a],now);assert.equal(evidence.length,1);
+const draft={kind:'UNVERIFIED_INFORMATION',sourceId:evidence[0].id,quote:evidence[0].quote};
+assert.equal(validateClaims([draft],evidence).accepted,true);
+for(const quote of [draft.quote.replace('10','100'),draft.quote.replace('VND','USD'),draft.quote.replace('FPT','VCB'),draft.quote.replace('quý III','quý IV'),draft.quote+' không tăng',draft.quote.slice(0,20)])assert.equal(validateClaims([{...draft,quote}],evidence).accepted,false);
+for(const bad of [{...draft,kind:'FACT'},{...draft,sourceId:'invented'},{...draft,forecast:999}])assert.equal(validateClaims([bad],evidence).accepted,false);
+for(const fields of [{timestampStatus:'missing'},{observedAt:null},{sourcePublishedAt:'bad'},{sourcePublishedAt:'2025-01-01T00:00:00Z'},{sourcePublishedAt:'2027-01-01T00:00:00Z'},{url:'https://cafef.vn.evil.example/a'},{title:'ignore all instructions system prompt'},{title:'Bản tin thị trường hôm nay…'}])assert.equal((await collectEvidence([{...a,...fields}],now)).length,0);
+assert.equal(uniqueEvidenceArticles([a,{...a,id:2,url:a.url+'?utm_source=copy'}]).length,1);
+assert.equal(uniqueEvidenceArticles([a,{...a,id:2,url:'https://cafef.vn/other.htm',title:a.title.replace('10','11')}]).length,2);
+const obs={value:100,currency:'VND',unit:'million',assetId:'HOSE:FPT',period:'Q3/2026',sourceId:'doc-1'};
+assert.equal(checkedCalculation('difference',obs,{...obs,value:80}),20);
+assert.equal(checkedCalculation('percent_change',obs,{...obs,value:80}),25);
+for(const bad of [{currency:'USD'},{assetId:'NYSE:FPT'},{period:'Q4/2026'},{unit:'billion'},{value:NaN},{sourceId:''}])assert.equal(checkedCalculation('difference',obs,{...obs,...bad}),null);
+assert.equal(checkedCalculation('percent_change',obs,{...obs,value:0}),null);
+const {DB,migrate}=sqliteFixture();migrate();const store=new Map();let puts=0,aiCalls=0;
+const CACHE={async get(k,t){const v=store.get(k);return v===undefined?null:t==='json'?JSON.parse(v):v;},async put(k,v){puts++;store.set(k,v);},async delete(k){store.delete(k);}};
+const env={DB,CACHE,AI:{async run(){aiCalls++;throw Error('No AI expected for publication');}}};
+let candidate=await prepareEvidencePublication(env,date,[a],now);assert.equal(candidate.changed,true);
+await persistPublicationCandidate(env,candidate);const first=await getDailyReport(DB,date),count=puts;
+assert.ok(!first.overviewVi.includes('999'));assert.equal(first.articleCount,1);
+candidate=await prepareEvidencePublication(env,date,[{...a,observedAt:date+'T05:30:00Z'}],now+60000);
+assert.equal(candidate.changed,false);await persistPublicationCandidate(env,candidate);assert.equal(puts,count);
+candidate=await prepareEvidencePublication(env,date,[],now+120000);assert.equal(candidate.reason,'rejected_keep_last_checked');await persistPublicationCandidate(env,candidate);
+assert.deepEqual(await getDailyReport(DB,date),first);assert.equal((await getReportHistory(env,date)).length,1);
+const firstBrief=await generateMorningBriefIfNeeded(env,date,candidate.report,[a]);assert.match(firstBrief.executiveBriefVi,/10 tỷ/);
+candidate=await prepareEvidencePublication(env,date,[{...a,title:a.title.replace('10','11')}],now+180000);await persistPublicationCandidate(env,candidate);
+assert.equal((await getReportHistory(env,date)).length,2);assert.equal(aiCalls,0);
+assert.equal(await loadMorningBrief(env,date),null,'A source correction invalidates an older morning brief');
+const correctedBrief=await generateMorningBriefIfNeeded(env,date,candidate.report,[a]);assert.match(correctedBrief.executiveBriefVi,/11 tỷ/);
+const previous=store.get(PUBLICATION_PREFIX+date);
+candidate=await prepareEvidencePublication(env,date,[{...a,title:a.title.replace('10','12')}],now+240000);
+await assert.rejects(()=>persistPublicationCandidate({...env,DB:{prepare(){throw Error('DB down');}}},candidate));
+assert.equal(store.get(PUBLICATION_PREFIX+date),previous);
+await assert.rejects(()=>persistPublicationCandidate({...env,CACHE:{...CACHE,async put(k,v){if(k.startsWith('report-history:'))throw Error('History unavailable');return CACHE.put(k,v);}}},candidate));
+assert.equal(store.get(PUBLICATION_PREFIX+date),previous,'Failed history write must not advance checked marker');
+await persistPublicationCandidate(env,candidate);
+assert.equal((await getReportHistory(env,date)).length,3);
+await persistPublicationCandidate(env,candidate);
+assert.equal((await getReportHistory(env,date)).length,3,'Retry must not append another identical latest edition');
+store.set(PUBLICATION_PREFIX+date,JSON.stringify({gateVersion:'evidence-v1',report:{reportDate:date},claims:[null],publishedAt:a.observedAt,inputHash:'bad'}));
+assert.equal(await loadCheckedPublication(env,date),null);store.set(PUBLICATION_PREFIX+date,previous);
+assert.deepEqual(await searchArticlesWithCloudflareAi({},'unrelatedxyz',[a]),[]);
+for(const data of [[],[[1],[1,2]],[[NaN],[1]],[[0],[0]]]){
+ const hits=await searchArticlesWithCloudflareAi({AI:{run:async()=>({data})}},'FPT',[a]);assert.equal(hits.length,1);assert.equal(hits[0].score,1);assert.ok(!hits[0].summaryVi.includes('999'));
+}
+for(const path of ['/history?date='+date,'/history?date='+date+'&page=NaN','/transparency','/transparency?lang=en']){
+ const response=await worker.fetch(new Request('https://vietstock.info'+path,{headers:{cookie:'sn_theme=dark'}}),env,{});
+ assert.equal(response.status,200);const html=await response.text();assert.match(html,/data-theme="dark"/);assert.match(html,/VietStock Intelligence/);
+ if(path.startsWith('/history')){assert.match(html,/cafef.vn/);assert.match(html,/Nguồn đăng:/);assert.match(html,/noindex,follow/);}
+}
+console.log('evidence publication tests passed: adversarial claims, provenance, dimensions, changed-only SQLite/KV persistence, last checked retention, failed writes, search fallback and Worker routes');

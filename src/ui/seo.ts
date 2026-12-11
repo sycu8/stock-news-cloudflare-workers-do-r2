@@ -56,7 +56,7 @@ export function buildHomeJsonLd(canonicalUrl: string, description: string): stri
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "Nhịp Thị Trường",
+      name: "VietStock Intelligence",
       url: canonicalUrl,
       inLanguage: "vi",
       description,

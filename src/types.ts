@@ -126,6 +126,9 @@ export interface StoredArticle extends NormalizedArticle {
 }
 
 export interface DailyReport {
+  evidence?: import("./services/fact-gate").EvidenceClaim[];
+  publicationAt?: string;
+  verificationStatus?: "source-linked";
   reportDate: string;
   overviewVi: string;
   outlookVi: string;
@@ -134,6 +137,8 @@ export interface DailyReport {
 }
 
 export interface ReportHistoryEntry {
+  publicationId?: string;
+  evidence?: import("./services/fact-gate").EvidenceClaim[];
   updatedAt: string;
   overviewVi: string;
   outlookVi: string;
