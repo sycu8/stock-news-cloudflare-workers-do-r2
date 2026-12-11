@@ -1,22 +1,35 @@
-# Deploy vn-market-daily-worker when main changes.
-# Repository secrets (Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN   — API token with Workers Scripts Edit on the Cloudspace account
-#   CLOUDFLARE_ACCOUNT_ID  — 4c15704ef706b9c8954cd6f9feb678d8
-# Remote D1 migrations stay manual: npm run migrate:remote
-
+# Feature-branch workflow_dispatch runs read-only release preflight. Main deploys only after tests.
 name: Deploy Worker
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 concurrency:
   group: deploy-vn-market-daily-worker
   cancel-in-progress: false
-
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:article
+      - name: Read production schema and recovery bookmark
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/release-preflight.mjs
   deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -25,12 +38,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: TypeScript check
-        run: npm run check
+      - run: npm ci
       - name: Deploy
         uses: cloudflare/wrangler-action@v4
         with:
