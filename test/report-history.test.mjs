@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {historyVersions,renderReportHistory} from '../.tmp-test/ui/report-history.js';
+import {historyFixture} from './supporting-fixture.mjs';
+const newest=historyFixture[0],older=historyFixture[1];
+const duplicate={...newest,updatedAt:'2026-12-11T06:29:00Z'};
+assert.deepEqual(historyVersions([older,duplicate,newest]),[newest,older]);
+assert.equal(historyVersions([newest,{...duplicate,articleCount:124},older]).length,3);
+assert.equal(historyVersions([{...newest,updatedAt:'bad'},{...newest,updatedAt:'2026-12-11T06:30:00'}]).length,0);
+assert.equal(historyVersions([{...older,updatedAt:'2026-12-11T14:00:00+07:00'},newest])[0].articleCount,older.articleCount);
+const html=renderReportHistory(historyFixture,'2026-12-11');
+assert.match(html,/13:30/);assert.match(html,/\+7 tin so với bản trước/);assert.match(html,/Xem 2 phiên bản trước đó/);assert.match(html,/48 bản cập nhật/);assert.match(html,/Giả định và giới hạn/);
+assert.match(renderReportHistory([],''),/Chưa có phiên bản được lưu/);
+assert.ok(!renderReportHistory([{...newest,overviewVi:'<img src=x onerror=alert(1)>'}],'2026-12-11').includes('<img'));
+assert.equal(renderReportHistory([{...newest,outlookVi:'',assumptionsVi:''}],'2026-12-11').includes('<h4>Triển vọng'),false);
+console.log('report history tests passed: chronological ordering, consecutive dedupe, count changes, timezone, invalid dates, empty and escaping');

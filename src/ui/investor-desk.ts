@@ -1,6 +1,6 @@
 import { articleTimeLabel } from "../services/article-provenance";
 import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
-import { productHeader, productStyles, productFooter } from "./product-shell";
+import { productHeader, productStyles, productFooter, supportingPageStyles } from "./product-shell";
 import type { DailyReport, StoredArticle } from "../types";
 import type { InvestorDailySnapshot } from "../services/investor-intel";
 import type { MorningBrief } from "../services/morning-brief";
@@ -46,7 +46,7 @@ function deskShell(params: {
   returnPath: string;
 }): string {
   const { title, nav, inner, subtitle, appearance, returnPath } = params;
-  const productNav = nav === "portfolio" || nav === "briefing" || nav === "markets" ? nav : null;
+  const productNav = nav === "portfolio" || nav === "briefing" || nav === "markets" ? nav : "other";
   const nextPath = returnPath.startsWith("/") && !returnPath.startsWith("//") ? returnPath : "/desk";
   const sw = themeAppearanceSwitcher(appearance, nextPath);
   const link = (id: DeskNav, href: string, label: string) =>
@@ -172,10 +172,10 @@ function deskShell(params: {
     .onboardingChip:hover { border-color: color-mix(in srgb, var(--cyan) 45%, var(--border)); color: var(--text); text-decoration: none; }
     .onboardingActions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .portfolioFormAccent { outline: 2px solid color-mix(in srgb, var(--cyan) 35%, transparent); outline-offset: 2px; }
-    ${productNav ? productStyles : ""}
+    ${productStyles}${nav === "hub" || nav === "intel" ? supportingPageStyles : ""}
   </style>
 </head>
-<body class="appBody deskBody ${productNav ? `productPage ${productNav}Page` : ""}">
+<body class="appBody deskBody ${productNav ? `productPage ${productNav}Page ${nav === "hub" || nav === "intel" ? "supportingPage" : ""}` : ""}">
   ${productNav ? productHeader(productNav,appearance) : `<header class="deskTop">
     <div class="deskTopInner">
       <a class="deskBrand" href="/desk">
@@ -207,7 +207,7 @@ export function renderInvestorHub(params: {
   const fg = snap.fearGreed;
   const inner = `
     <div class="deskHero">
-      <h2>Xin chào, nhà đầu tư.</h2>
+      <h1>Tổng quan thị trường</h1>
       <p>Một nơi để mở nhanh điểm tin sáng, tâm lý thị trường, luân chuyển ngành và tín hiệu dòng tiền ước lượng — trước khi bạn đọc chi tiết từng tin.</p>
     </div>
     <div class="deskGrid">
@@ -435,8 +435,8 @@ export function renderIntelArchive(params: {
     .join("");
   const inner = `
     <div class="deskHero">
-      <h2>Lưu trữ phân tích theo ngày</h2>
-      <p>Mỗi phiên hệ thống lưu snapshot JSON trên R2 (nếu bucket ASSETS bật) và chỉ mục ngày trên KV. Dùng cho so sánh tâm lý / sector theo thời gian.</p>
+      <h1>Kho bản tin</h1>
+      <p>Mở lại bản tin theo ngày để đối chiếu thông tin và diễn biến thị trường. Bạn cũng có thể tải dữ liệu phân tích của ngày đã lưu.</p>
     </div>
     ${
       clusterRows
@@ -454,12 +454,12 @@ export function renderIntelArchive(params: {
           ? dates
               .map(
                 (d) =>
-                  `<li><a href="/api/intel/daily?date=${escAttr(d)}">${esc(d)}</a> · <span style="color:var(--muted);">JSON snapshot</span></li>`
+                  `<li><a href="/?date=${escAttr(d)}">Bản tin ${esc(d)}</a> · <a href="/api/intel/daily?date=${escAttr(d)}">Tải dữ liệu JSON</a></li>`
               )
               .join("")
-          : `<li style="color:var(--muted);">Chưa có snapshot — chờ cron sau vài phiên hoặc kiểm tra binding R2 ASSETS.</li>`}
+          : `<li style="color:var(--muted);">Chưa có ngày được lưu. Hãy quay lại sau lần cập nhật tiếp theo.</li>`}
       </ul>
     </div>
   `;
-  return deskShell({ title: "Intel Archive", nav: "intel", inner, appearance, returnPath: "/intel" });
+  return deskShell({ title: "Kho bản tin", nav: "intel", inner, appearance, returnPath: "/intel" });
 }

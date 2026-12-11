@@ -1,3 +1,12 @@
+import {renderApiDocsHtml} from "../.tmp-test/services/agent-discovery.js";
+import {historyFixture,stockFixture,statusFixture,adminFixture} from './supporting-fixture.mjs';
+import {renderStockPage} from '../.tmp-test/ui/stocks.js';
+import {renderStatusPage} from '../.tmp-test/ui/status.js';
+import {renderNotifyPage} from '../.tmp-test/ui/notify.js';
+import {renderPrivacyPolicyPage,renderTermsPage} from '../.tmp-test/ui/legal.js';
+import {renderReleasesPage} from '../.tmp-test/ui/releases.js';
+import {renderAdminLoginPage,renderAdminDashboardPage,renderAdminSourcesPage} from '../.tmp-test/ui/admin.js';
+import {renderInvestorHub,renderIntelArchive} from '../.tmp-test/ui/investor-desk.js';
 import {marketFixture,emptyMarketFixture,reportFixture,briefFixture} from './brief-markets-fixture.mjs';
 import http from 'node:http';
 import {renderHomePage,renderArticleDetailPage} from '../.tmp-test/ui/render.js';
@@ -15,12 +24,24 @@ if(process.argv.includes('--serve')) http.createServer(async(req,res)=>{
  if(req.method!=='GET'){res.writeHead(405);res.end('Preview only; no data mutations');return;}
  const appearance=/sn_theme=dark/.test(req.headers.cookie||'')?'dark':'light';
  let html;
- if(u.pathname==='/article')html=renderArticleDetailPage({...articleFixture,appearance});
+ if(u.pathname==='/docs/api')html=renderApiDocsHtml(u.origin,appearance);
+ else if(u.pathname==='/stocks/FPT')html=renderStockPage(stockFixture,appearance);
+ else if(u.pathname==='/status')html=renderStatusPage({...statusFixture,appearance});
+ else if(u.pathname==='/notify')html=renderNotifyPage({botUsername:null,configured:false,subscriberCount:0,baseUrl:u.origin,appearance});
+ else if(u.pathname==='/privacy')html=renderPrivacyPolicyPage(appearance);
+ else if(u.pathname==='/terms')html=renderTermsPage(appearance);
+ else if(u.pathname==='/releases')html=renderReleasesPage(appearance);
+ else if(u.pathname==='/admin/login')html=renderAdminLoginPage({appearance});
+ else if(u.pathname==='/admin')html=renderAdminDashboardPage({...adminFixture,appearance});
+ else if(u.pathname==='/admin/sources')html=renderAdminSourcesPage({sources:u.searchParams.has('empty')?[]:[{id:'demo-source',name:'Nguồn dữ liệu minh họa',type:'rss',enabled:true,isDefault:false,feedUrl:'https://example.com/'+ 'long-source-path-'.repeat(8),baseUrl:'https://example.com'}],runs:[],manualArticles:u.searchParams.has('empty')?[]:fixture.articles.slice(0,1),appearance});
+ else if(u.pathname==='/desk')html=renderInvestorHub({reportDate:'2026-12-11',snap:marketFixture,report:reportFixture,appearance});
+ else if(u.pathname==='/intel')html=renderIntelArchive({dates:['2026-12-11','2026-12-10'],appearance});
+ else if(u.pathname==='/article')html=renderArticleDetailPage({...articleFixture,appearance});
  else if(u.pathname==='/briefing')html=renderMorningBriefing({reportDate:'2026-12-11',snap:u.searchParams.has('empty')?emptyMarketFixture:marketFixture,report:u.searchParams.has('empty')?{...reportFixture,overviewVi:'',outlookVi:'',assumptionsVi:''}:reportFixture,morningBrief:u.searchParams.has('empty')?null:briefFixture,appearance});
  else if(u.pathname==='/markets')html=renderMarketsDesk({reportDate:'2026-12-11',snap:u.searchParams.has('empty')?emptyMarketFixture:marketFixture,appearance});
  else if(u.pathname==='/calendar')html=renderCalendarPage(u.searchParams.has('empty')?[]:calendarFixture,'2026-12-11',appearance);
  else if(u.pathname==='/portfolio')html=renderPortfolioDesk({reportDate:'2026-12-11',symbols:['FPT','VNM','HPG'],articles:u.searchParams.has('empty')?[]:fixture.articles,impactFn:()=>3,appearance,formInputValue:'FPT, VNM, HPG',showOnboarding:u.searchParams.has('onboarding')});
- else if(u.pathname==='/'){const q=u.searchParams.get('q')||'';html=renderHomePage({...fixture,appearance,q,articles:fixture.articles.filter(a=>a.title.toLowerCase().includes(q.toLowerCase()))});}
+ else if(u.pathname==='/'){const q=u.searchParams.get('q')||'';html=renderHomePage({...fixture,appearance,q,reportHistory:u.searchParams.has('empty')?[]:historyFixture,articles:fixture.articles.filter(a=>a.title.toLowerCase().includes(q.toLowerCase()))});}
  else {res.writeHead(404);res.end('Preview route not available');return;}
  html=html.replace('<main ', '<div style="text-align:center;font:12px/1.8 Arial;padding:6px;color:var(--muted);background:var(--bg)">BẢN REVIEW LOCAL · DỮ LIỆU MINH HỌA</div><main ');
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'});res.end(html);

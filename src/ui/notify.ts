@@ -1,3 +1,4 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "./product-shell";
 import { LOGO_URL } from "./brand";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
 
@@ -18,7 +19,7 @@ export function renderNotifyPage(params: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Thông báo — Stock News</title>
+  <title>Thông báo — Nhịp Thị Trường</title>
   <meta name="description" content="Nhận thông báo Telegram cho các cập nhật thị trường quan trọng từ Stock News." />
   <link rel="icon" type="image/png" href="${LOGO_URL}" />
   ${themeFontLinks()}
@@ -29,18 +30,18 @@ export function renderNotifyPage(params: {
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
     h1 { margin: 0 0 8px; font-size: 1.35rem; }
     p { line-height: 1.55; color: var(--muted); margin: 12px 0; }
-    .btn { display:inline-block; padding: 12px 16px; border-radius: 12px; background: var(--primary); color: #fff !important; text-decoration: none; font-weight: 700; margin-top: 10px; }
+    .btn { display:inline-block; padding: 12px 16px; border-radius: 12px; background: var(--primary); color: var(--surface); text-decoration: none; font-weight: 700; margin-top: 10px; }
     .btn[disabled], .btn.muted { background: #94a3b8; pointer-events: none; cursor: not-allowed; }
     .meta { font-size: .9rem; color: var(--muted); margin-top: 16px; }
     code { font-size: .85rem; background: var(--code-bg); border:1px solid var(--border); padding: 2px 6px; border-radius: 6px; word-break: break-all; }
     ol { padding-left: 18px; margin: 12px 0; }
     li { margin: 8px 0; }
     button,a,input,select{min-height:var(--control-h);min-width:var(--control-h)}
-  </style>
+  ${productStyles}${supportingPageStyles}</style>
 </head>
-<body class="appBody">
-  <main class="wrap">
-    <div class="notifyHead"><p style="margin:0"><a href="/">← Trang chủ</a></p>${sw}</div>
+<body class="appBody productPage supportingPage">${productHeader("other",params.appearance)}
+  <main class="wrap" id="main-content">
+    <div class="notifyHead"><p style="margin:0"><a href="/">← Trang chủ</a></p></div>
     <div class="card">
       <h1>🔔 Nhận thông báo (Telegram)</h1>
       <p>
@@ -94,7 +95,7 @@ export function renderNotifyPage(params: {
       <p class="meta">Mẹo: bạn có thể ghim bot lên đầu danh sách chat để không bỏ lỡ tín hiệu mới.</p>
     </div>
   </main>
-</body>
+${productFooter()}</body>
 </html>`;
 }
 

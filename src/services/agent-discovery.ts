@@ -1,3 +1,5 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "../ui/product-shell";
+import { themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "../ui/theme";
 import { mcpToolsForServerCard } from "./mcp-handler";
 
 const RFC9727_PROFILE = "https://www.rfc-editor.org/info/rfc9727";
@@ -339,25 +341,27 @@ export function buildOpenApiDocument(origin: string): Record<string, unknown> {
   };
 }
 
-export function renderApiDocsHtml(origin: string): string {
+export function renderApiDocsHtml(origin: string, appearance: Appearance = "light"): string {
   const o = normalizeOrigin(origin);
   const section = (id: string, title: string, body: string) =>
     `<section id="${id}" style="margin-top:1.25rem">\n  <h2>${title}</h2>\n  ${body}\n</section>`;
 
   return `<!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="${appearance}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>API — VN Market News</title>
+  <title>API — Nhịp Thị Trường</title>${themeFontLinks()}
   <style>
     body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #0f172a; }
     a { color: #2563eb; }
     code { background: #f1f5f9; padding: 0.1em 0.35em; border-radius: 4px; }
     ul { padding-left: 1.2rem; }
-  </style>
+  ${themeSemanticVariablesBlock()}${productStyles}${supportingPageStyles}
+body.supportingPage{max-width:none;margin:0}body.supportingPage code{background:var(--surface2);color:var(--text)}
+</style>
 </head>
-<body>
+<body class="productPage supportingPage readingPage">${productHeader("other",appearance)}<main class="wrap" id="main-content">
   <h1>Public API (read-only)</h1>
   <p>OpenAPI: <a href="${o}/openapi.json"><code>openapi.json</code></a> — API catalog (RFC 9727):
      <a href="${o}/.well-known/api-catalog"><code>/.well-known/api-catalog</code></a></p>
@@ -398,6 +402,6 @@ export function renderApiDocsHtml(origin: string): string {
   ${section("api-rum-summary", "GET /api/rum/summary", `<p>Experimental KV aggregates from homepage beacons. Also shown on <a href="${o}/status">/status</a>.</p>`)}
   ${section("api-push-vapid", "GET /api/push/vapid", `<p>Web Push VAPID public key when configured. Subscribe via <code>POST /api/push/subscribe</code>.</p>`)}
   <p style="margin-top:2rem"><a href="${o}/">← Trang chủ</a></p>
-</body>
+</main>${productFooter()}</body>
 </html>`;
 }
