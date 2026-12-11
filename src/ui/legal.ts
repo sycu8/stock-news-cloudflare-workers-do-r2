@@ -1,3 +1,4 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "./product-shell";
 import { LOGO_URL } from "./brand";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
 
@@ -21,7 +22,7 @@ function legalShell(params: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${esc(params.title)} • Stock News</title>
+  <title>${esc(params.title)} • Nhịp Thị Trường</title>
   <meta name="description" content="${esc(params.subtitle)}" />
   <link rel="icon" type="image/png" href="${LOGO_URL}" />
   <link rel="apple-touch-icon" href="${LOGO_URL}" />
@@ -43,14 +44,10 @@ function legalShell(params: {
     .nav a { color: var(--primary2); }
     .meta { font-size: 0.85rem; color: var(--muted); margin-top: 24px; }
     .themeCorner { position: fixed; right: 12px; bottom: 12px; z-index: 20; }
-  </style>
+  ${productStyles}${supportingPageStyles}</style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="brand">
-      <a href="/"><img src="${LOGO_URL}" alt="Stock News" width="44" height="44" /></a>
-      <div><strong>Stock News by Orange Cloud</strong></div>
-    </div>
+<body class="productPage supportingPage readingPage">${productHeader("other",params.appearance)}
+  <main class="wrap" id="main-content">
     <h1>${esc(params.title)}</h1>
     <p class="lead">${esc(params.subtitle)}</p>
     ${params.bodyHtml}
@@ -61,9 +58,9 @@ function legalShell(params: {
       <a href="/notify">Cài đặt thông báo</a>
     </nav>
     <p class="meta">Cập nhật lần cuối: 26 tháng 6, 2026. Liên hệ: <a href="mailto:support@orangecloud.vn">support@orangecloud.vn</a></p>
-  </div>
-  <div class="themeCorner">${sw}</div>
-</body>
+  </main>
+  <div class="themeCorner"></div>
+${productFooter()}</body>
 </html>`;
 }
 

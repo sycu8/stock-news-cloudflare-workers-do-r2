@@ -1,0 +1,274 @@
+{
+  "defaults": {
+    "standard": "WCAG2AA",
+    "timeout": 30000,
+    "wait": 100,
+    "chromeLaunchConfig": {
+      "args": [
+        "--no-sandbox"
+      ]
+    }
+  },
+  "urls": [
+    {
+      "url": "http://127.0.0.1:8788/",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/desk",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/desk",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/intel",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/intel",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/stocks/FPT",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/stocks/FPT",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/notify",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/notify",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/status",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/status",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/privacy",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/privacy",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/terms",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/terms",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/releases",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/releases",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/admin/login",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/admin/login",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/admin",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/admin",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/admin/sources",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/admin/sources",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/docs/api",
+      "headers": {
+        "Cookie": "sn_theme=light"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8788/docs/api",
+      "headers": {
+        "Cookie": "sn_theme=dark"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ]
+}

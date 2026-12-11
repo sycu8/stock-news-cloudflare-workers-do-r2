@@ -1,3 +1,4 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "./product-shell";
 import type { CrawlRunRecord, NewsSourceRecord, StoredArticle } from "../types";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
 
@@ -41,20 +42,20 @@ export function renderAdminLoginPage({ message, appearance }: { message?: string
       input { border: 1px solid var(--border); margin: 10px 0 12px; background: var(--surface2); color: var(--text); }
       button { border: 0; background: var(--primary); color: #fff; cursor: pointer; font-weight:700; }
       .notice { background: #ecfdf3; color: #027a48; border: 1px solid #abefc6; padding: 10px 12px; border-radius: 12px; margin-top: 12px; }
-    </style>
+    ${productStyles}${supportingPageStyles}</style>
   </head>
-  <body class="appBody">
-    <div class="adminLoginTop" style="padding:16px 16px 0"><p style="margin:0"><a href="/">← Trang chủ</a></p>${sw}</div>
-    <main class="card">
+  <body class="appBody productPage supportingPage">${productHeader("other",appearance)}
+    <div class="adminLoginTop" style="padding:16px 16px 0"><p style="margin:0"><a href="/">← Trang chủ</a></p></div>
+    <main class="card" id="main-content">
       <h1>Cần token quản trị</h1>
       <p>Nhập token để truy cập trang quản trị.</p>
       ${message ? `<div class="notice">${escapeHtml(message)}</div>` : ""}
       <form method="POST" action="/admin/login">
-        <input name="token" type="password" placeholder="ADMIN_REFRESH_TOKEN" required />
+        <input aria-label="Token quản trị" name="token" type="password" placeholder="ADMIN_REFRESH_TOKEN" required />
         <button type="submit">Mở admin</button>
       </form>
     </main>
-  </body>
+  ${productFooter()}</body>
 </html>`;
 }
 
@@ -104,11 +105,11 @@ export function renderAdminDashboardPage({
         .container { padding: 12px; }
         .hero, .panel, .card { border-radius: 14px; }
       }
-    </style>
+    ${productStyles}${supportingPageStyles}</style>
   </head>
-  <body class="appBody">
-    <main class="container">
-      <div class="adminDashTop"><p style="margin:0"><a href="/">← Trang chủ</a></p>${sw}</div>
+  <body class="appBody productPage supportingPage">${productHeader("other",appearance)}
+    <main class="container" id="main-content">
+      <div class="adminDashTop"><p style="margin:0"><a href="/">← Trang chủ</a></p></div>
       <section class="hero">
         <h1>Bảng điều khiển quản trị</h1>
         <p class="meta">Điểm vào quản trị nhanh cho nguồn tin, bài viết thủ công, thông báo, status và cấu hình ảnh.</p>
@@ -188,7 +189,7 @@ export function renderAdminDashboardPage({
         </div>
       </section>
     </main>
-  </body>
+  ${productFooter()}</body>
 </html>`;
 }
 
@@ -354,11 +355,11 @@ export function renderAdminSourcesPage({ sources, runs, manualArticles, message,
         button, input, select, textarea { width: 100%; }
         .actions form { flex: 1 1 100%; }
       }
-    </style>
+    ${productStyles}${supportingPageStyles}</style>
   </head>
-  <body class="appBody">
-    <main class="container">
-      <div class="adminSrcTop"><p style="margin:0"><a href="/admin">← Dashboard</a></p>${sw}</div>
+  <body class="appBody productPage supportingPage">${productHeader("other",appearance)}
+    <main class="container" id="main-content">
+      <div class="adminSrcTop"><p style="margin:0"><a href="/admin">← Dashboard</a></p></div>
       <section class="hero">
         <h1>CMS nguồn tin và bài viết</h1>
         <p>Thêm <code>feed_url</code>, nhập bài viết thủ công, bật/tắt nguồn và theo dõi các lần crawl gần nhất.</p>
@@ -499,7 +500,7 @@ export function renderAdminSourcesPage({ sources, runs, manualArticles, message,
         ${groupedSourceSections || "<p>Chưa có nguồn nào.</p>"}
       </section>
     </main>
-  </body>
+  ${productFooter()}</body>
 </html>`;
 }
 

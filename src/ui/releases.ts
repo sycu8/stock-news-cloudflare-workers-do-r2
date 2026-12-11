@@ -1,3 +1,4 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "./product-shell";
 import { LOGO_URL } from "./brand";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
 
@@ -122,7 +123,7 @@ export function renderReleasesPage(appearance: Appearance): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Tải xuống • Stock News</title>
+  <title>Tải xuống • Nhịp Thị Trường</title>
   <meta name="description" content="Tải screenshot App Store, Android AAB và bộ upload cho Stock News." />
   <link rel="icon" type="image/png" href="${LOGO_URL}" />
   ${themeFontLinks()}
@@ -151,14 +152,10 @@ export function renderReleasesPage(appearance: Appearance): string {
     .nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 0.9rem; }
     .nav a { color: var(--primary2); }
     .themeCorner { position: fixed; right: 12px; bottom: 12px; z-index: 20; }
-  </style>
+  ${productStyles}${supportingPageStyles}</style>
 </head>
-<body>
-  <div class="wrap">
-    <div class="brand">
-      <a href="/"><img src="${LOGO_URL}" alt="Stock News" width="44" height="44" /></a>
-      <div><strong>Stock News by Orange Cloud</strong></div>
-    </div>
+<body class="productPage supportingPage">${productHeader("other",appearance)}
+  <main class="wrap" id="main-content">
     <h1>Tải xuống cho App Store &amp; Google Play</h1>
     <p class="lead">Screenshot iPhone/iPad và file Android đã tạo sẵn — bấm để tải, không cần đăng nhập.</p>
 
@@ -197,8 +194,8 @@ export function renderReleasesPage(appearance: Appearance): string {
       <a href="/privacy">Chính sách quyền riêng tư</a>
       <a href="/terms">Điều khoản</a>
     </nav>
-  </div>
-  <div class="themeCorner">${sw}</div>
-</body>
+  </main>
+  <div class="themeCorner"></div>
+${productFooter()}</body>
 </html>`;
 }

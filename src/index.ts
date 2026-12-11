@@ -182,6 +182,9 @@ function readAppearance(c: { req: { header(name: string): string | undefined } }
   return parseAppearanceFromCookie(c.req.header("cookie"));
 }
 
+app.get("/favicon.ico", (c) => c.redirect("/favicon.svg", 302));
+app.get("/favicon.svg", (c) => c.body('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#162133"/><path d="M12 27 26 35 26 24 51 38" fill="none" stroke="#ff9b67" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>', 200, {"Content-Type":"image/svg+xml","Cache-Control":"public, max-age=86400"}));
+
 app.get("/fonts/:name", (c) => fontResponse(c.req.param("name")));
 
 app.get("/api/set-appearance", (c) => {
@@ -1389,7 +1392,7 @@ app.get("/.well-known/apple-app-site-association", (c) => {
 
 app.get("/docs/api", (c) => {
   const origin = new URL(c.req.url).origin;
-  return c.html(renderApiDocsHtml(origin), 200, {
+  return c.html(renderApiDocsHtml(origin, readAppearance(c)), 200, {
     "cache-control": "public, s-maxage=86400, stale-while-revalidate=604800",
     "content-language": "vi"
   });

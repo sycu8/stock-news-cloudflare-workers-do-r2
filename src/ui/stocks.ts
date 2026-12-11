@@ -1,3 +1,4 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "./product-shell";
 import { articleTimeLabel } from "../services/article-provenance";
 import type { StockInsight } from "../services/stock-insight";
 import { formatVietnamDateDisplay } from "../utils/date";
@@ -58,8 +59,8 @@ export function renderStockPage(insight: StockInsight, appearance: Appearance = 
   a{color:var(--primary);text-decoration:none}
   a:hover{text-decoration:underline}
   ul{margin:8px 0;padding-left:18px}
-  </style></head><body class="appBody"><main class="wrap">
-  <div class="stockTop"><p style="margin:0"><a href="/">← Trang chủ</a></p>${sw}</div>
+  ${productStyles}${supportingPageStyles}</style></head><body class="appBody productPage supportingPage">${productHeader("other",appearance)}<main class="wrap" id="main-content">
+  <div class="stockTop"><p style="margin:0"><a href="/">← Trang chủ</a></p></div>
   <section class="card"><h1>${escapeHtml(insight.symbol)}</h1><p class="muted">Trang phân tích mã cổ phiếu theo dữ liệu tin tức thời gian thực. <strong>Không phải khuyến nghị đầu tư.</strong></p>
   <p class="muted" style="font-size:.82rem;">Khối ngoại &amp; bất thường KL là <em>ước lượng heuristic</em> từ tin + HSX công khai — không phải dữ liệu room/foreign flow có bản quyền.</p>
   <p><a class="chip" href="/portfolio?prefill=${encodeURIComponent(insight.symbol)}">+ Thêm vào danh mục theo dõi</a></p></section>
@@ -79,7 +80,7 @@ export function renderStockPage(insight: StockInsight, appearance: Appearance = 
     <div><h3>Kịch bản giảm giá</h3><ul>${bear || "<li>Chưa có luận điểm giảm giá rõ ràng.</li>"}</ul></div>
   </section>
   <section class="card"><h3>Tin mới nhất</h3><ul>${newsItems || "<li>Chưa có tin mới cho mã này.</li>"}</ul></section>
-  </main></body></html>`;
+  </main>${productFooter()}</body></html>`;
 }
 
 function escapeHtml(input: string): string {

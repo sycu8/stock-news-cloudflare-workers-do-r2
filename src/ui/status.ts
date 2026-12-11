@@ -1,3 +1,4 @@
+import { productHeader, productFooter, productStyles, supportingPageStyles } from "./product-shell";
 import { formatVietnamDateTimeDisplay } from "../utils/date";
 import type { RumAggregate } from "../services/rum-metrics";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
@@ -60,8 +61,8 @@ export function renderStatusPage(params: {
     button,a,input,select{min-height:var(--control-h);min-width:var(--control-h)}
     .b{padding:3px 8px;border-radius:999px;font-size:.78rem;font-weight:700}
     .ok{background:#dcfce7;color:#166534}.err{background:#fee2e2;color:#991b1b}.unk{background:#e5e7eb;color:#374151}
-  </style></head><body class="appBody"><main class="wrap">
-    <div class="statusTop"><p style="margin:0"><a href="/">← Trang chủ</a></p>${sw}</div>
+  ${productStyles}${supportingPageStyles}</style></head><body class="appBody productPage supportingPage">${productHeader("other",params.appearance)}<main class="wrap" id="main-content">
+    <div class="statusTop"><p style="margin:0"><a href="/">← Trang chủ</a></p></div>
     <div class="card">
       <h1 style="margin:0 0 8px;">Trạng thái hệ thống</h1>
       <p style="margin:0;color:var(--muted);">Cập nhật lúc: ${escapeHtml(formatVietnamDateTimeDisplay(params.nowIso))}</p>
@@ -76,19 +77,19 @@ export function renderStatusPage(params: {
     </section>
     <section class="card">
       <h2 style="margin-top:0;">Chi tiết sức khỏe feed</h2>
-      <table>
+      <div class="tableScroll" role="region" aria-label="Bảng dữ liệu, cuộn ngang để xem thêm" tabindex="0"><table>
         <thead><tr><th>Nguồn</th><th>Trạng thái</th><th>Số mục</th><th>Thời điểm kiểm tra</th><th>Thông điệp</th></tr></thead>
         <tbody>${feedRows || '<tr><td colspan="5">No sources found.</td></tr>'}</tbody>
-      </table>
+      </table></div>
     </section>
     ${
       rumRows
         ? `<section class="card"><h2 style="margin-top:0;">RUM (14 ngày, KV)</h2><p style="color:var(--muted);font-size:.88rem;">Trung bình từ beacon client — thử nghiệm, không phải SLA.</p>
-      <table><thead><tr><th>Metric</th><th>Path</th><th>N</th><th>Avg</th><th>Min–Max</th></tr></thead><tbody>${rumRows}</tbody></table>
+      <div class="tableScroll" role="region" aria-label="Bảng dữ liệu, cuộn ngang để xem thêm" tabindex="0"><table><thead><tr><th>Metric</th><th>Path</th><th>N</th><th>Avg</th><th>Min–Max</th></tr></thead><tbody>${rumRows}</tbody></table></div>
       <p><a href="/api/rum/summary">JSON summary</a></p></section>`
         : ""
     }
-  </main></body></html>`;
+  </main>${productFooter()}</body></html>`;
 }
 
 function escapeHtml(input: string): string {

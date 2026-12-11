@@ -19,9 +19,9 @@ export function appearanceSetCookieHeader(appearance: Appearance): string {
   return `${APPEARANCE_COOKIE}=${appearance}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax`;
 }
 
-/** Google Fonts — luôn dùng cặp này trên toàn site. */
+/** Self-hosted Vietnamese font and shared theme bootstrap. */
 export function themeFontLinks(): string {
-  return `<style>${vietnameseFontCss}</style><script>
+  return `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>${vietnameseFontCss}</style><script>
 (() => {
   const cookie = document.cookie.match(/(?:^|;\\s*)sn_theme=(light|dark)(?:\\s|;|$)/i);
   const theme = cookie ? cookie[1].toLowerCase() : (document.documentElement.getAttribute("data-theme") || "light");
