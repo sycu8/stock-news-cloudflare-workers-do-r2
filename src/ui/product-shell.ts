@@ -9,7 +9,12 @@ export function productHeader(active: 'home' | 'portfolio' | 'calendar' | 'artic
   return `<a class="productSkip" href="#main-content">Đến nội dung chính</a><header class="productHeader"><div class="productHeaderInner"><a class="productBrand" href="/" aria-label="Nhịp Thị Trường — Trang chủ"><span class="productMark" aria-hidden="true">⌁</span><span><strong>Nhịp Thị Trường</strong><small>by Orange Cloud</small></span></a><nav class="productNav" aria-label="Điều hướng chính">${nav}</nav>${themeAppearanceSwitcher(appearance,'/')}</div><nav class="productSectionNav" aria-label="Bản tin và dữ liệu">${sections}</nav></header><nav class="productMobileNav" aria-label="Điều hướng mobile">${mobile}</nav>`;
 }
 
+export function productFooter(): string {
+  return `<footer class="productFooter"><span>Nhịp Thị Trường · by Orange Cloud</span><nav aria-label="Thông tin dự án"><a href="/privacy">Quyền riêng tư</a><a href="/terms">Điều khoản</a><a href="https://buymeacoffee.com/sycule" target="_blank" rel="noopener noreferrer">Ủng hộ dự án ☕</a></nav></footer>`;
+}
+
 export const productStyles = `
+.productFooter{max-width:1200px;margin:auto;padding:24px 32px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:12px}.productFooter nav{display:flex;gap:20px;flex-wrap:wrap}.productFooter a{display:inline-flex;align-items:center;min-height:44px}@media(max-width:700px){.productFooter{padding:24px 20px 100px}}
 *{box-sizing:border-box}html{font-family:"Be Vietnam Pro",Arial,sans-serif;font-synthesis:none}
 body.appBody.deskBody.productPage{background:var(--bg)}
 body.productPage{font-family:"Be Vietnam Pro",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:16px;line-height:1.7;margin:0}

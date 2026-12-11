@@ -1,6 +1,6 @@
 import { articleTimeLabel } from "../services/article-provenance";
 import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
-import { productHeader, productStyles } from "./product-shell";
+import { productHeader, productStyles, productFooter } from "./product-shell";
 import type { DailyReport, StoredArticle } from "../types";
 import type { InvestorDailySnapshot } from "../services/investor-intel";
 import type { MorningBrief } from "../services/morning-brief";
@@ -192,7 +192,7 @@ function deskShell(params: {
       </nav>
     </div>
   </header>`}
-  <main class="deskMain" id="main-content">${inner}</main>
+  <main class="deskMain" id="main-content">${inner}</main>${productNav ? productFooter() : ""}
 </body>
 </html>`;
 }

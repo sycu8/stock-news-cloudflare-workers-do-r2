@@ -1,4 +1,4 @@
-import { productHeader, productStyles } from "./product-shell";
+import { productHeader, productStyles, productFooter } from "./product-shell";
 import type { CalendarEventType, MarketCalendarEvent } from "../services/market-calendar";
 import { formatVietnamDateDisplay } from "../utils/date";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
@@ -61,7 +61,7 @@ export function renderCalendarPage(events: MarketCalendarEvent[], reportDate: st
       <p class="meta">Bao gồm: Chia cổ tức, Họp ĐHCĐ, Ngày công bố KQKD, Rà soát danh mục ETF, Đáo hạn phái sinh.</p>
     </section>
     <section class="list">${items || '<div class="card"><p class="meta">Chưa có sự kiện phù hợp trong khung thời gian này.</p></div>'}</section>
-  </main></body></html>`;
+  </main>${productFooter()}</body></html>`;
 }
 
 function escapeHtml(input: string): string {

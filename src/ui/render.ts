@@ -1,4 +1,4 @@
-import { productHeader, productStyles } from "./product-shell";
+import { productHeader, productStyles, productFooter } from "./product-shell";
 export { renderHomePage } from "./newsroom";
 import { articleTimeLabel, sourcePublicationTime, publisherIdForUrl, type TimestampStatus } from "../services/article-provenance";
 import type {
@@ -2080,7 +2080,7 @@ export function renderArticleDetailPage(params: {
       </div>
       <p><a href="${escapeAttribute(p.sourceUrl)}" target="_blank" rel="noopener noreferrer">Mở tài liệu nguồn gốc</a></p>
     </article>
-  </main><script>
+  </main>${productFooter()}<script>
     const rumPayloadBase = { routeTemplate: "article", deviceClass: window.innerWidth < 768 ? "mobile" : "desktop", path: location.pathname + location.search, cacheStatus: ${JSON.stringify(p.cacheStatus ?? "miss")} };
     function sendRum(metric){ try{ navigator.sendBeacon("/api/rum", JSON.stringify({ ...rumPayloadBase, ...metric })); } catch {} }
     const nav = performance.getEntriesByType("navigation")[0];

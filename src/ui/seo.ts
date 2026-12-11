@@ -56,7 +56,7 @@ export function buildHomeJsonLd(canonicalUrl: string, description: string): stri
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "Tin thị trường chứng khoán Việt Nam",
+      name: "Nhịp Thị Trường",
       url: canonicalUrl,
       inLanguage: "vi",
       description,
@@ -69,7 +69,7 @@ export function buildHomeJsonLd(canonicalUrl: string, description: string): stri
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "Stock News by Orange Cloud",
+      name: "Orange Cloud",
       url: new URL(canonicalUrl).origin
     }
   ]);

@@ -31,7 +31,20 @@ for(const zone of ['33d970084c25998d2c4a919b891b68c9','8b2d9a7c97013a739dcb2d2ce
  const rules=await api(`/zones/${zone}/rulesets/phases/http_request_cache_settings/entrypoint`,undefined,true);
  const overrides=rules?.rules?.filter(r=>r.enabled!==false&&r.action_parameters?.cache===true)||[];
  console.log('Cache eligibility overrides:',JSON.stringify({zone,rules:overrides.map(r=>({expression:r.expression,action_parameters:r.action_parameters}))}));
- assert.equal(overrides.length,0,'Review cache eligibility overrides before release');
+ const unsafe=overrides.filter(r=>r.action_parameters.edge_ttl?.mode!=='respect_origin' || r.action_parameters.strip_set_cookie===true);
+ assert.equal(unsafe.length,0,'Review rules overriding origin cache control before release');
+ if(rules && applying){
+  const host=zone==='33d970084c25998d2c4a919b891b68c9'?'vietstock.info':'stocknews.orangecloud.vn';
+  const paths=['/portfolio','/briefing','/api/watchlist','/api/live/poll','/admin','/oauth','/api/notify/status'];
+  const expression='(http.host eq '+JSON.stringify(host)+' and ('+paths.map(p=>'(http.request.uri.path eq '+JSON.stringify(p)+' or starts_with(http.request.uri.path, '+JSON.stringify(p+'/')+'))').join(' or ')+'))';
+  const ref='vietstock_private_response_bypass';
+  const existing=rules.rules?.find(r=>r.ref===ref);
+  if(existing){assert.equal(existing.expression,expression);assert.equal(existing.action_parameters?.cache,false);}
+  else {
+   await api(`/zones/${zone}/rulesets/${rules.id}/rules`,{action:'set_cache_settings',action_parameters:{cache:false},expression,description:'VietStock private responses: bypass shared edge cache',enabled:true,ref,position:{after:''}});
+   console.log('Private response cache bypass installed for',host);
+  }
+ }
 }
 if(!applied){
  const dir=mkdtempSync(join(tmpdir(),'vietstock-release-'));
