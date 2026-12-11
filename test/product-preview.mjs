@@ -41,8 +41,8 @@ if(process.argv.includes('--serve')) http.createServer(async(req,res)=>{
  else if(u.pathname==='/admin/sources')html=renderAdminSourcesPage({sources:u.searchParams.has('empty')?[]:[{id:'demo-source',name:'Nguồn dữ liệu minh họa',type:'rss',enabled:true,isDefault:false,feedUrl:'https://example.com/'+ 'long-source-path-'.repeat(8),baseUrl:'https://example.com'}],runs:[],manualArticles:u.searchParams.has('empty')?[]:fixture.articles.slice(0,1),appearance});
  else if(u.pathname==='/desk')html=renderInvestorHub({reportDate:'2026-12-11',snap:marketFixture,report:reportFixture,appearance});
  else if(u.pathname==='/intel')html=renderIntelArchive({dates:['2026-12-11','2026-12-10'],appearance});
- else if(u.pathname==='/article')html=renderArticleDetailPage({...articleFixture,appearance});
- else if(u.pathname==='/briefing')html=renderMorningBriefing({reportDate:'2026-12-11',snap:u.searchParams.has('empty')?emptyMarketFixture:marketFixture,report:u.searchParams.has('empty')?{...reportFixture,overviewVi:'',outlookVi:'',assumptionsVi:''}:reportFixture,morningBrief:u.searchParams.has('empty')?null:briefFixture,appearance});
+ else if(u.pathname==='/article')html=renderArticleDetailPage({...articleFixture,...(u.searchParams.has('u')?{title:marketFixture.topHeadlines.find(h=>h.url===u.searchParams.get('u'))?.title||articleFixture.title,articleUrl:u.searchParams.get('u'),sourceUrl:u.searchParams.get('u')}:{}),appearance});
+ else if(u.pathname==='/briefing')html=renderMorningBriefing({reportDate:'2026-12-11',snap:u.searchParams.has('empty')?emptyMarketFixture:marketFixture,report:u.searchParams.has('empty')?{...reportFixture,overviewVi:'',outlookVi:'',assumptionsVi:'',evidence:[]}:reportFixture,morningBrief:u.searchParams.has('empty')?null:briefFixture,appearance});
  else if(u.pathname==='/markets'){
   let hsx=null;
   if(process.argv.includes('--observed-markets')&&!u.searchParams.has('empty'))try{hsx=JSON.parse(fs.readFileSync('../../outputs/market-hsx-observed.json','utf8'));}catch{}

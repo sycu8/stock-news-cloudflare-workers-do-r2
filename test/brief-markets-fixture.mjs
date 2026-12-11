@@ -2,3 +2,8 @@ export const marketFixture={version:1,reportDate:'2026-12-11',generatedAt:'2026-
 export const emptyMarketFixture={...marketFixture,generatedAt:'',articleCount:0,sectors:[],smartMoney:[],topHeadlines:[],fearGreed:{value:50,labelVi:'Trung lập',detailVi:'Chưa có dữ liệu đối chiếu.'}};
 export const reportFixture={reportDate:'2026-12-11',articleCount:24,overviewVi:'Dòng tin tập trung vào ngân hàng, công nghệ và tiêu dùng. Cần đối chiếu thông tin doanh nghiệp với diễn biến thanh khoản trước khi đánh giá xu hướng.',outlookVi:'Theo dõi sự lan tỏa giữa các nhóm ngành và các thông tin công bố trong ngày. Một phiên giao dịch riêng lẻ chưa đủ để xác nhận xu hướng dài hạn.',assumptionsVi:'Nhận định dựa trên nguồn tin đã thu thập. Các thay đổi về chính sách hoặc thông tin mới có thể làm thay đổi bối cảnh.'};
 export const briefFixture={reportDate:'2026-12-11',generatedAt:'2026-12-11T01:10:00Z',executiveBriefVi:'Bắt đầu ngày mới với ba điểm cần theo dõi: chất lượng tăng trưởng tín dụng, triển vọng doanh nghiệp công nghệ và sức mua của người tiêu dùng.\n\nƯu tiên đọc tài liệu công bố của doanh nghiệp và kiểm tra thời điểm dữ liệu. Các con số trong bản review này chỉ dùng để minh họa giao diện.'};
+
+export const briefEvidenceFixture=marketFixture.topHeadlines.map((h,i)=>({kind:'UNVERIFIED_INFORMATION',evidence:{id:`demo-${i}`,articleId:i+1,url:h.url,publisher:'Nguồn minh họa',title:h.title,quote:h.title,sourceAt:'2026-12-11T00:30:00Z',observedAt:'2026-12-11T01:00:00Z'}}));
+reportFixture.evidence=briefEvidenceFixture;
+reportFixture.publicationAt='2026-12-11T01:05:00Z';
+briefFixture.evidence=briefEvidenceFixture;
