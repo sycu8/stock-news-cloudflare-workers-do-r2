@@ -1,3 +1,4 @@
+import type { ArticleProvenance } from "./article-provenance";
 import { listArticlesPublishedAfter } from "../db";
 import type { Env } from "../types";
 import { filterArticlesForPortfolio } from "./portfolio-watchlist";
@@ -10,20 +11,23 @@ export interface LivePollJson {
   newCount: number;
   portfolioNewCount: number;
   hasNew: boolean;
-  articles: Array<{ title: string; url: string; sourceName: string; publishedAt: string }>;
-  portfolioArticles: Array<{ title: string; url: string; sourceName: string; publishedAt: string }>;
+  articles: Array<{ title: string; url: string; sourceName: string; publishedAt: string } & Partial<ArticleProvenance>>;
+  portfolioArticles: Array<{ title: string; url: string; sourceName: string; publishedAt: string } & Partial<ArticleProvenance>>;
   /** Mốc `published_at` lớn nhất trong lô mới — client dùng làm `since` cho lần poll sau */
   nextSince: string;
 }
 
 function toMinimal(
-  rows: Array<{ title: string; url: string; sourceName: string; publishedAt: string }>
+  rows: Array<{ title: string; url: string; sourceName: string; publishedAt: string } & Partial<ArticleProvenance>>
 ): LivePollJson["articles"] {
   return rows.map((a) => ({
     title: a.title,
     url: a.url,
     sourceName: a.sourceName,
-    publishedAt: a.publishedAt
+    publishedAt: a.publishedAt,
+    sourcePublishedAt: a.sourcePublishedAt ?? null,
+    observedAt: a.observedAt ?? null,
+    timestampStatus: a.timestampStatus ?? "legacy"
   }));
 }
 

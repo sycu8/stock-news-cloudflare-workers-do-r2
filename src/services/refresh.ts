@@ -42,7 +42,7 @@ import { buildDailyInvestorSnapshot, persistInvestorDailySnapshot } from "./inve
 
 const DAILY_CACHE_KEY = "today-report-cache";
 const LAST_GOOD_FEED_KEY = "today-report-last-good";
-const HOME_HTML_CACHE_PREFIX = "home-html:v2";
+const HOME_HTML_CACHE_PREFIX = "home-html:v3";
 const MARKET_BUNDLE_CACHE_KEY = "market-feed-bundle:v1";
 const REPORT_HISTORY_PREFIX = "report-history";
 const ENRICH_CONCURRENCY = 4;
@@ -416,7 +416,7 @@ export async function getFeedByDate(
                 String(a.sourceName).toLowerCase() === normalizedSource
             )
           : typed.articles;
-        const dedupedBase = typed.dedupedArticles ?? collapseDuplicateNews(filtered);
+        const dedupedBase = collapseDuplicateNews(filtered);
         const deduped = normalizedSource ? collapseDuplicateNews(filtered) : dedupedBase;
         const [{ marketSnapshot, hsxMarketSnapshot, fxMarketSnapshot, goldMarketSnapshot }, reportHistory] =
           await Promise.all([

@@ -1,3 +1,4 @@
+import { articleTimeLabel, sourcePublicationTime, publisherIdForUrl, type TimestampStatus } from "../services/article-provenance";
 import type {
   CafeFMarketSnapshot,
   DailyReport,
@@ -33,7 +34,7 @@ function homeStoredArticleHref(article: StoredArticle): string {
 }
 
 function homeMediaDetailHref(item: MediaItemRecord, fallbackReportDateKey: string): string {
-  let publishedAt = item.publishedAt;
+  let publishedAt = item.articlePublishedAt ?? item.publishedAt;
   if (!publishedAt?.trim() || Number.isNaN(Date.parse(publishedAt))) {
     publishedAt = `${fallbackReportDateKey}T12:00:00.000Z`;
   }
@@ -131,7 +132,7 @@ export function renderHomePage({
           <div class="pinRow">
             <span class="pinBadge">Hot</span>
             ${impactPill(article)}
-            <p class="meta">${escapeHtml(article.sourceName)} • ${escapeHtml(formatVietnamDateDisplay(article.publishedAt))}</p>
+            <p class="meta">${escapeHtml(article.sourceName)} • ${escapeHtml(articleTimeLabel(article))}</p>
           </div>
           ${renderOptionalCardThumb(article.imageUrl, article.title, {
             loading: idx === 0 ? "eager" : "lazy",
@@ -161,7 +162,7 @@ export function renderHomePage({
       (article, idx) => `
         <article class="card">
           <div class="cardImpactRow">${impactPill(article)}</div>
-          <p class="meta">${escapeHtml(article.sourceName)} • ${escapeHtml(formatVietnamDateDisplay(article.publishedAt))}</p>
+          <p class="meta">${escapeHtml(article.sourceName)} • ${escapeHtml(articleTimeLabel(article))}</p>
           ${renderOptionalCardThumb(article.imageUrl, article.title, {
             loading: idx === 0 && pinnedArticles.length === 0 ? "eager" : "lazy",
             fetchpriority: idx === 0 && pinnedArticles.length === 0 ? "high" : "auto"
@@ -216,7 +217,7 @@ export function renderHomePage({
               : `<div class="mediaThumb mediaThumbFallback">${item.kind === "youtube" ? "YouTube" : "Tin nhanh"}</div>`
           }
           <div class="mediaBody">
-            <p class="meta">${escapeHtml(item.sourceName)} • ${escapeHtml(formatVietnamDateDisplay(item.publishedAt))}</p>
+            <p class="meta">${escapeHtml(item.sourceName)} • ${escapeHtml(articleTimeLabel(item))}</p>
             <h3>${titleHtml}</h3>
             <div class="mediaCardActions">
               <a class="source-link" href="${escapeAttribute(detailHref)}"><span>Đọc bài viết</span></a>
@@ -1513,7 +1514,7 @@ function renderConfirmationBadge(article: StoredArticle): string {
   if (!level || !label) return "";
   if (level === "confirmed") return `<span class="confirmBadge confirmed">✅ ${escapeHtml(label)}</span>`;
   if (level === "single") return `<span class="confirmBadge single">⚠️ ${escapeHtml(label)}</span>`;
-  return `<span class="confirmBadge breaking">🔥 ${escapeHtml(label)}</span>`;
+  return `<span class="confirmBadge single">${escapeHtml(label)}</span>`;
 }
 
 function renderMergedSources(article: StoredArticle): string {
@@ -1775,7 +1776,7 @@ function buildBriefVerificationMap(items: MediaItemRecord[]): Map<string, number
   for (const item of items) {
     const key = normalizeBriefTitle(item.title);
     const set = seenByKey.get(key) ?? new Set<string>();
-    set.add(`${item.sourceId}:${item.sourceName}`.toLowerCase());
+    set.add(publisherIdForUrl(item.url));
     seenByKey.set(key, set);
   }
   const out = new Map<string, number>();
@@ -1785,9 +1786,7 @@ function buildBriefVerificationMap(items: MediaItemRecord[]): Map<string, number
 
 function renderBriefVerificationBadge(item: MediaItemRecord, verification: Map<string, number>): string {
   const count = verification.get(normalizeBriefTitle(item.title)) ?? 1;
-  if (count >= 3) return '<span class="briefVerifyBadge confirmed">✅ Đã xác nhận từ 3 nguồn</span>';
-  if (count <= 1) return '<span class="briefVerifyBadge single">⚠️ Mới có 1 nguồn</span>';
-  return '<span class="briefVerifyBadge breaking">🔥 Tin nhanh / chưa xác nhận</span>';
+  return `<span class="briefVerifyBadge single">${count} nhà xuất bản đề cập</span>`;
 }
 
 function normalizeBriefTitle(title: string): string {
@@ -1948,6 +1947,9 @@ export function renderArticleDetailPage(params: {
   title: string;
   sourceName: string;
   publishedAt: string;
+  sourcePublishedAt?: string | null;
+  observedAt?: string | null;
+  timestampStatus?: TimestampStatus;
   summaryVi: string;
   snippet: string;
   imageUrl?: string | null;
@@ -1991,8 +1993,7 @@ export function renderArticleDetailPage(params: {
       "@context": "https://schema.org",
       "@type": "NewsArticle",
       headline: p.title,
-      datePublished: p.publishedAt,
-      dateModified: p.publishedAt,
+      datePublished: sourcePublicationTime(p) ?? undefined,
       inLanguage: "vi",
       description: articleDescription,
       image: [p.imageUrl || LOGO_URL],
@@ -2056,7 +2057,7 @@ export function renderArticleDetailPage(params: {
     <div class="articleTopRow"><p style="margin:0"><a href="/">← Về trang chủ</a></p>${sw}</div>
     <article class="card">
       <h1>${escapeHtml(p.title)}</h1>
-      <p class="meta">${escapeHtml(p.sourceName)} • ${escapeHtml(formatVietnamDateDisplay(p.publishedAt))}</p>
+      <p class="meta">${escapeHtml(p.sourceName)} • ${escapeHtml(articleTimeLabel(p))}</p>
       ${renderSentimentBadge(p.sentimentLabel)}
       ${resolveStoredArticleImageUrl(p.imageUrl) ? renderResponsiveImage(resolveStoredArticleImageUrl(p.imageUrl)!, "thumb", p.title, {
         width: 1200,

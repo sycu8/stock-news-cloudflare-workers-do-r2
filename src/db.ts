@@ -1,9 +1,38 @@
+import { publisherIdForUrl, type ArticleProvenance } from "./services/article-provenance";
 import { NEWS_SOURCES } from "./config/sources";
 import type { CrawlRunRecord, DailyReport, MediaItemRecord, NewsSourceRecord, NormalizedArticle, StoredArticle } from "./types";
 import { formatCalendarDateVietnam, vietnamReportDayUtcIsoRange } from "./utils/date";
 import { resilientD1 } from "./utils/resilience";
 
-interface D1ResultRow {
+interface ProvenanceRow {
+  publisher_id?: string | null;
+  source_published_at?: string | null;
+  observed_at?: string | null;
+  timestamp_status?: ArticleProvenance["timestampStatus"];
+  raw_published_at?: string | null;
+}
+
+function provenanceFromRow(row: ProvenanceRow & { url: string }): ArticleProvenance {
+  return {
+    publisherId: row.publisher_id ?? publisherIdForUrl(row.url),
+    sourcePublishedAt: row.source_published_at ?? null,
+    observedAt: row.observed_at ?? null,
+    timestampStatus: row.timestamp_status ?? "legacy",
+    rawPublishedAt: row.raw_published_at ?? null
+  };
+}
+
+function provenanceForWrite(item: Partial<ArticleProvenance> & { url: string }): ArticleProvenance {
+  return {
+    publisherId: publisherIdForUrl(item.url),
+    sourcePublishedAt: item.sourcePublishedAt ?? null,
+    observedAt: item.observedAt ?? new Date().toISOString(),
+    timestampStatus: item.timestampStatus ?? "legacy",
+    rawPublishedAt: item.rawPublishedAt ?? null
+  };
+}
+
+interface D1ResultRow extends ProvenanceRow {
   id: number;
   source_id: string;
   source_name: string;
@@ -63,7 +92,8 @@ interface FeedHealthRow {
   created_at: string | null;
 }
 
-interface MediaItemRow {
+interface MediaItemRow extends ProvenanceRow {
+  article_published_at?: string | null;
   id: number;
   kind: "youtube" | "news_image";
   source_id: string;
@@ -90,17 +120,23 @@ interface SystemStatusSnapshotRow {
 export async function upsertArticle(db: D1Database, article: NormalizedArticle): Promise<void> {
   db = resilientD1(db);
   const imageUrl = article.imageUrl?.trim() || null;
+  const provenance = provenanceForWrite(article);
   await db
     .prepare(
-      `INSERT INTO articles (source_id, source_name, title, url, published_at, snippet, content_limited, image_url)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+      `INSERT INTO articles (source_id, source_name, title, url, published_at, snippet, content_limited, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
        ON CONFLICT(url) DO UPDATE SET
          source_id = excluded.source_id,
          source_name = excluded.source_name,
          title = excluded.title,
-         published_at = excluded.published_at,
+         published_at = articles.published_at,
          snippet = excluded.snippet,
          content_limited = excluded.content_limited,
+         publisher_id = excluded.publisher_id,
+         source_published_at = CASE WHEN excluded.timestamp_status = 'legacy' OR (excluded.timestamp_status != 'source' AND articles.timestamp_status = 'source') THEN articles.source_published_at ELSE excluded.source_published_at END,
+         observed_at = COALESCE(articles.observed_at, excluded.observed_at),
+         timestamp_status = CASE WHEN excluded.timestamp_status = 'legacy' OR (excluded.timestamp_status != 'source' AND articles.timestamp_status = 'source') THEN articles.timestamp_status ELSE excluded.timestamp_status END,
+         raw_published_at = CASE WHEN excluded.timestamp_status = 'legacy' OR (excluded.timestamp_status != 'source' AND articles.timestamp_status = 'source') THEN articles.raw_published_at ELSE excluded.raw_published_at END,
          image_url = COALESCE(NULLIF(articles.image_url, ''), excluded.image_url),
          updated_at = datetime('now')`
     )
@@ -112,7 +148,7 @@ export async function upsertArticle(db: D1Database, article: NormalizedArticle):
       article.publishedAt,
       article.snippet,
       article.contentLimited ? 1 : 0,
-      imageUrl
+      imageUrl, provenance.publisherId, provenance.sourcePublishedAt, provenance.observedAt, provenance.timestampStatus, provenance.rawPublishedAt
     )
     .run();
 }
@@ -131,7 +167,7 @@ export async function listArticlesPublishedAfter(
   const cap = Math.min(Math.max(1, limit), 80);
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        WHERE published_at BETWEEN ?1 AND ?2 AND published_at > ?3
        ORDER BY published_at DESC
@@ -148,6 +184,7 @@ export async function listArticlesPublishedAfter(
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -162,7 +199,7 @@ export async function getArticlesByDate(db: D1Database, reportDate: string): Pro
   const { start, end } = bounds;
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        WHERE published_at BETWEEN ?1 AND ?2
        ORDER BY published_at DESC`
@@ -177,6 +214,7 @@ export async function getArticlesByDate(db: D1Database, reportDate: string): Pro
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -207,7 +245,7 @@ export async function listRecentStoredArticles(db: D1Database, limit: number): P
   const cap = Math.min(Math.max(1, limit), 500);
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        ORDER BY published_at DESC
        LIMIT ?1`
@@ -222,6 +260,7 @@ export async function listRecentStoredArticles(db: D1Database, limit: number): P
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -236,7 +275,7 @@ export async function listStoredArticlesPaged(db: D1Database, offset: number, li
   const off = Math.max(0, offset);
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        ORDER BY published_at DESC
        LIMIT ?1 OFFSET ?2`
@@ -251,6 +290,7 @@ export async function listStoredArticlesPaged(db: D1Database, offset: number, li
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -289,7 +329,7 @@ export async function listArticlesForReportDayPaged(
   const off = Math.max(0, offset);
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        WHERE published_at BETWEEN ?1 AND ?2
        ORDER BY published_at DESC
@@ -305,6 +345,7 @@ export async function listArticlesForReportDayPaged(
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -316,7 +357,7 @@ export async function getArticleByUrl(db: D1Database, url: string): Promise<Stor
   db = resilientD1(db);
   const row = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        WHERE url = ?1
        LIMIT 1`
@@ -331,6 +372,7 @@ export async function getArticleByUrl(db: D1Database, url: string): Promise<Stor
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -377,7 +419,7 @@ export async function getArticlesByDatePaged(params: {
   const countRes = await db.prepare(countStmt).bind(...binds).first<{ cnt: number }>();
   const total = countRes?.cnt ?? 0;
 
-  const listStmt = `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+  const listStmt = `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
     FROM articles
     ${whereSql}
     ORDER BY published_at DESC
@@ -397,6 +439,7 @@ export async function getArticlesByDatePaged(params: {
       title: row.title,
       url: row.url,
       publishedAt: row.published_at,
+      ...provenanceFromRow(row),
       snippet: row.snippet ?? "",
       contentLimited: row.content_limited === 1,
       summaryVi: row.summary_vi,
@@ -424,7 +467,7 @@ export async function listArticlesNeedingEnrichment(
   const { start, end } = bounds;
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        WHERE published_at BETWEEN ?1 AND ?2
          AND (
@@ -445,6 +488,7 @@ export async function listArticlesNeedingEnrichment(
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -480,7 +524,7 @@ export async function listRecentManualArticles(db: D1Database, limit = 20): Prom
   db = resilientD1(db);
   const { results } = await db
     .prepare(
-      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url
+      `SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
        FROM articles
        WHERE source_id = 'cms-manual'
        ORDER BY published_at DESC, id DESC
@@ -496,6 +540,7 @@ export async function listRecentManualArticles(db: D1Database, limit = 20): Prom
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     snippet: row.snippet ?? "",
     contentLimited: row.content_limited === 1,
     summaryVi: row.summary_vi,
@@ -852,14 +897,20 @@ export async function getLatestSystemStatusSnapshot(db: D1Database): Promise<{
 
 export async function upsertMediaItem(db: D1Database, item: MediaItemRecord): Promise<void> {
   db = resilientD1(db);
+  const provenance = provenanceForWrite(item);
   await db
     .prepare(
-      `INSERT INTO media_items (kind, source_id, source_name, title, url, published_at, report_date, summary_vi, image_url)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+      `INSERT INTO media_items (kind, source_id, source_name, title, url, published_at, report_date, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
        ON CONFLICT(url) DO UPDATE SET
          title = excluded.title,
-         published_at = excluded.published_at,
-         report_date = excluded.report_date,
+         published_at = media_items.published_at,
+         report_date = media_items.report_date,
+         publisher_id = excluded.publisher_id,
+         source_published_at = CASE WHEN excluded.timestamp_status = 'legacy' OR (excluded.timestamp_status != 'source' AND media_items.timestamp_status = 'source') THEN media_items.source_published_at ELSE excluded.source_published_at END,
+         observed_at = COALESCE(media_items.observed_at, excluded.observed_at),
+         timestamp_status = CASE WHEN excluded.timestamp_status = 'legacy' OR (excluded.timestamp_status != 'source' AND media_items.timestamp_status = 'source') THEN media_items.timestamp_status ELSE excluded.timestamp_status END,
+         raw_published_at = CASE WHEN excluded.timestamp_status = 'legacy' OR (excluded.timestamp_status != 'source' AND media_items.timestamp_status = 'source') THEN media_items.raw_published_at ELSE excluded.raw_published_at END,
          summary_vi = excluded.summary_vi,
          image_url = excluded.image_url,
          updated_at = datetime('now')`
@@ -873,7 +924,7 @@ export async function upsertMediaItem(db: D1Database, item: MediaItemRecord): Pr
       item.publishedAt,
       item.reportDate,
       item.summaryVi,
-      item.imageUrl
+      item.imageUrl, provenance.publisherId, provenance.sourcePublishedAt, provenance.observedAt, provenance.timestampStatus, provenance.rawPublishedAt
     )
     .run();
 }
@@ -882,7 +933,8 @@ export async function getMediaItemsByDate(db: D1Database, reportDate: string, li
   db = resilientD1(db);
   const { results } = await db
     .prepare(
-      `SELECT id, kind, source_id, source_name, title, url, published_at, report_date, summary_vi, image_url
+      `SELECT id, kind, source_id, source_name, title, url, published_at, report_date, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at,
+              (SELECT published_at FROM articles WHERE articles.url = media_items.url) AS article_published_at
        FROM media_items
        WHERE report_date = ?1
        ORDER BY published_at DESC, id DESC
@@ -894,11 +946,13 @@ export async function getMediaItemsByDate(db: D1Database, reportDate: string, li
   return results.map((row) => ({
     id: row.id,
     kind: row.kind,
+    articlePublishedAt: row.article_published_at ?? null,
     sourceId: row.source_id,
     sourceName: row.source_name,
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     reportDate: row.report_date,
     summaryVi: row.summary_vi ?? "",
     imageUrl: row.image_url
@@ -910,7 +964,8 @@ export async function getMediaItemByUrl(db: D1Database, url: string): Promise<Me
   db = resilientD1(db);
   const row = await db
     .prepare(
-      `SELECT id, kind, source_id, source_name, title, url, published_at, report_date, summary_vi, image_url
+      `SELECT id, kind, source_id, source_name, title, url, published_at, report_date, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at,
+              (SELECT published_at FROM articles WHERE articles.url = media_items.url) AS article_published_at
        FROM media_items
        WHERE url = ?1
        LIMIT 1`
@@ -921,11 +976,13 @@ export async function getMediaItemByUrl(db: D1Database, url: string): Promise<Me
   return {
     id: row.id,
     kind: row.kind,
+    articlePublishedAt: row.article_published_at ?? null,
     sourceId: row.source_id,
     sourceName: row.source_name,
     title: row.title,
     url: row.url,
     publishedAt: row.published_at,
+    ...provenanceFromRow(row),
     reportDate: row.report_date,
     summaryVi: row.summary_vi ?? "",
     imageUrl: row.image_url
@@ -1031,33 +1088,35 @@ export async function listClustersForReportDate(
   }>
 > {
   db = resilientD1(db);
+  const bounds = vietnamReportDayUtcIsoRange(reportDate);
+  if (!bounds) return [];
   const { results } = await db
     .prepare(
       `SELECT nc.id, nc.cluster_key, nc.canonical_title, nc.source_count, nc.confidence_label, nc.last_seen_at,
               (
                 SELECT a.url FROM article_cluster_map acm
                 JOIN articles a ON a.id = acm.article_id
-                WHERE acm.cluster_id = nc.id AND date(a.published_at) = ?1
+                WHERE acm.cluster_id = nc.id AND a.published_at BETWEEN ?1 AND ?2
                 ORDER BY a.published_at DESC LIMIT 1
               ) AS lead_url
        FROM news_clusters nc
-       WHERE nc.source_count >= ?2
+       WHERE nc.source_count >= ?3
          AND EXISTS (
            SELECT 1 FROM article_cluster_map acm
            JOIN articles a ON a.id = acm.article_id
-           WHERE acm.cluster_id = nc.id AND date(a.published_at) = ?1
+           WHERE acm.cluster_id = nc.id AND a.published_at BETWEEN ?1 AND ?2
          )
        ORDER BY nc.last_seen_at DESC
-       LIMIT ?3`
+       LIMIT ?4`
     )
-    .bind(reportDate, minSourceCount, limit)
+    .bind(bounds.start, bounds.end, minSourceCount, limit)
     .all<NewsClusterRow & { lead_url: string | null }>();
   return results.map((r) => ({
     id: r.id,
     clusterKey: r.cluster_key,
     canonicalTitle: r.canonical_title,
     sourceCount: r.source_count,
-    confidenceLabel: r.confidence_label,
+    confidenceLabel: ["single", "reported"].includes(r.confidence_label) ? r.confidence_label : "legacy",
     lastSeenAt: r.last_seen_at,
     leadUrl: r.lead_url
   }));

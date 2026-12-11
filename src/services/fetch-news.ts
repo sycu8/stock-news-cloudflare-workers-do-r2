@@ -1,7 +1,7 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { listEnabledSources, logCrawlRun } from "../db";
 import type { Env, NewsSourceRecord, NormalizedArticle } from "../types";
-import { toIsoOrNow } from "../utils/date";
+import { buildArticleProvenance } from "./article-provenance";
 import { normalizeTitle, stripHtml, truncate } from "../utils/text";
 import { pickRssItemImage } from "./rss-image";
 
@@ -131,13 +131,15 @@ function normalizeRssItem(item: RssItem, source: NewsSourceRecord): NormalizedAr
 
   const cleanedSnippet = truncate(stripHtml(item.description ?? item.summary ?? ""), 500);
   const hasSnippet = Boolean(cleanedSnippet);
+  const provenance = buildArticleProvenance(link, item.pubDate ?? item.published);
   const imageUrl = pickRssItemImage(item, item.description ?? item.summary ?? "");
   return {
     sourceId: source.id,
     sourceName: source.name,
     title,
     url: link,
-    publishedAt: toIsoOrNow(item.pubDate ?? item.published),
+    publishedAt: provenance.sourcePublishedAt ?? provenance.observedAt!,
+    ...provenance,
     snippet: hasSnippet ? cleanedSnippet : truncate(title, 220),
     contentLimited: !hasSnippet,
     imageUrl
@@ -221,13 +223,15 @@ function extractGenericMarketNewsLinks(html: string, source: NewsSourceRecord, b
       continue;
     }
 
+    const provenance = buildArticleProvenance(href, null);
     seen.add(href);
     results.push({
       sourceId: source.id,
       sourceName: source.name,
       title,
       url: href,
-      publishedAt: new Date().toISOString(),
+      publishedAt: provenance.observedAt!,
+      ...provenance,
       snippet: title,
       contentLimited: true
     });
