@@ -2,6 +2,7 @@ import { articleTimeLabel } from "../services/article-provenance";
 import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
 import { productHeader, productStyles, productFooter, supportingPageStyles } from "./product-shell";
 import {renderEvidenceLinks,evidenceStyles} from './source-evidence';
+import {renderMarketBoard,marketBoardStyles} from './market-board';
 import type { DailyReport, StoredArticle } from "../types";
 import type { InvestorDailySnapshot } from "../services/investor-intel";
 import type { MorningBrief } from "../services/morning-brief";
@@ -304,15 +305,15 @@ export function renderMorningBriefing(params: {
   return deskShell({title:"Điểm tin sáng",nav:"briefing",inner,appearance,returnPath:"/briefing"});
 }
 
-export function renderMarketsDesk(params: {reportDate: string; snap: InvestorDailySnapshot; appearance: Appearance}): string {
+export function renderMarketsDesk(params: {reportDate: string; snap: InvestorDailySnapshot; appearance: Appearance; hsx?:import('../types').HSXMarketSnapshot|null; gold?:import('../types').GoldMarketSnapshot|null}): string {
   const {reportDate,snap,appearance}=params;
   const sectors=snap.sectors.map(s=>`<div class="sectorItem"><div class="sectorLabel"><span>${esc(s.labelVi)}</span><span>${s.count} tin · ${s.sharePct.toLocaleString("vi-VN",{maximumFractionDigits:1})}%</span></div><div class="sectorTrack" aria-hidden="true"><span style="width:${Math.max(0,Math.min(100,Number.isFinite(s.sharePct)?s.sharePct:0))}%"></span></div></div>`).join('');
   const flow=snap.smartMoney.map(m=>`<li class="flowItem"><strong>${esc(m.symbol)}</strong><span aria-label="Khối lượng ${escAttr(m.volume)}">${esc(m.volume)}</span><span aria-label="Tỷ lệ theo nguồn ${escAttr(m.ratioPct)}">${esc(m.ratioPct)}</span></li>`).join('');
-  const inner=`<div class="deskHero"><h1>Thị trường &amp; dòng tiền</h1><p>Đọc tâm lý thị trường, mức độ xuất hiện ngành trong tin và hoạt động giao dịch.</p><p class="dataMeta">Ngày dữ liệu: ${esc(formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`))} · Bản tổng hợp tạo lúc ${esc(snapshotTime(snap.generatedAt))}</p></div>
+  const inner=`<div class="deskHero"><h2>Bối cảnh thị trường Việt Nam</h2><p>Đọc tâm lý thị trường, mức độ xuất hiện ngành trong tin và hoạt động giao dịch.</p><p class="dataMeta">Ngày dữ liệu: ${esc(formatVietnamDateDisplay(`${reportDate}T12:00:00+07:00`))} · Bản tổng hợp tạo lúc ${esc(snapshotTime(snap.generatedAt))}</p></div>
   <div class="marketLayout"><section class="deskCard marketPanel marketOverview" id="fg"><div><h2>Tâm lý thị trường</h2>${sentimentCard(snap)}</div><div class="marketMethod"><h2>Hiểu chỉ số này</h2><p>${esc(snap.fearGreed.detailVi)}</p><p class="dataNote">Nguồn tính toán: ${snap.articleCount} tin trong bản tổng hợp${snap.fearGreed.inputs?.vn1wChangePct != null ? ' và biến động VN-Index.' : '. Chưa có biến động VN-Index để đối chiếu.'}</p>${snap.fearGreed.inputs ? `<details class="dataDisclosure"><summary>Xem phương pháp tính</summary><p>${esc(snap.fearGreed.inputs.methodology)}</p><p>Biến động VN-Index trong kỳ: ${snap.fearGreed.inputs.vn1wChangePct != null && Number.isFinite(snap.fearGreed.inputs.vn1wChangePct) ? snap.fearGreed.inputs.vn1wChangePct.toFixed(2)+'%' : 'Chưa có dữ liệu'}</p></details>` : ''}</div></section>
   <section class="deskCard marketPanel" id="sectors"><h2>Ngành được chú ý</h2><p class="dataNote">Tỷ trọng số tin theo ngành trong bản tổng hợp; không phản ánh tỷ trọng dòng tiền đầu tư.</p>${sectors || '<p class="emptyData">Chưa có dữ liệu phân nhóm ngành cho ngày này.</p>'}</section>
   <section class="deskCard marketPanel" id="flow"><h2>Mã giao dịch nổi bật</h2><p class="dataNote">Nguồn: HSX · Thời điểm dữ liệu nguồn chưa được xác minh. Không phải dữ liệu lệnh trực tiếp.</p>${flow ? `<div class="flowHead" aria-hidden="true"><span>Mã</span><span>Khối lượng</span><span>Tỷ lệ theo nguồn</span></div><ul class="flowList" aria-label="Mã, khối lượng và tỷ lệ theo nguồn">${flow}</ul>` : '<p class="emptyData">Chưa có dữ liệu khối lượng giao dịch. Không hiển thị số thay thế.</p>'}</section></div><p class="dataNote">Nội dung tham khảo, không phải khuyến nghị đầu tư.</p>`;
-  return deskShell({title:"Thị trường",nav:"markets",inner,appearance,returnPath:"/markets"});
+  return deskShell({title:"Thị trường",nav:"markets",inner:`<style>${marketBoardStyles}</style>${renderMarketBoard(appearance,params.hsx,params.gold)}${inner}`,appearance,returnPath:"/markets"});
 }
 
 export function renderPortfolioDesk(params: {

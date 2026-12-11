@@ -650,8 +650,8 @@ app.get("/briefing", async (c) => {
 app.get("/markets", async (c) => {
   try {
     const reportDate = deskReportDate(c);
-    const { snap } = await buildDeskSnapshotForDate(c.env, reportDate);
-    return c.html(renderMarketsDesk({ reportDate, snap, appearance: readAppearance(c) }), 200, {
+    const { snap,feed } = await buildDeskSnapshotForDate(c.env, reportDate);
+    return c.html(renderMarketsDesk({ reportDate, snap, appearance: readAppearance(c),hsx:feed.hsxMarketSnapshot,gold:feed.goldMarketSnapshot }), 200, {
       "cache-control": htmlCacheControl(),
       "content-language": "vi"
     });
