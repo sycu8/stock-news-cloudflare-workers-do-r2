@@ -319,6 +319,9 @@ export function renderMarketsDesk(params: {reportDate: string; snap: InvestorDai
 export function renderPortfolioDesk(params: {
   reportDate: string;
   symbols: string[];
+  total?: number;
+  page?: number;
+  pages?: number;
   articles: StoredArticle[];
   impactFn: (a: StoredArticle) => number;
   flash?: string;
@@ -331,6 +334,9 @@ export function renderPortfolioDesk(params: {
 }): string {
   const { reportDate, symbols, articles, impactFn, flash, appearance, showOnboarding = false, formInputValue, watchId, cloudSynced } =
     params;
+  const total = params.total ?? articles.length;
+  const page = params.page ?? 1;
+  const pages = params.pages ?? 1;
   const rows = articles
     .slice(0, 40)
     .map((a) => {
@@ -354,7 +360,7 @@ export function renderPortfolioDesk(params: {
         <ol class="onboardingSteps">
           <li>Nhập mã vào ô bên dưới hoặc chọn một gợi ý nhanh để điền sẵn.</li>
           <li>Bấm <strong>Lưu &amp; lọc tin</strong> để lưu danh sách và cập nhật bảng tin.</li>
-          <li>Chưa chọn mã thì trang hiển thị <strong>tất cả</strong> tin trong ngày (mặc định).</li>
+          <li>Chưa chọn mã thì trang hiển thị <strong>tất cả</strong> tin đã lưu (mặc định).</li>
         </ol>
         <div class="onboardingQuick">
           <span>Gợi ý nhanh</span>
@@ -384,7 +390,6 @@ export function renderPortfolioDesk(params: {
       <div class="deskCard watchEditor ${showOnboarding ? "portfolioFormAccent" : ""}" style="grid-column:1/-1;">
         <h3>Danh sách theo dõi</h3>
         <form class="deskForm" method="POST" action="/portfolio">
-          <input type="hidden" name="date" value="${escAttr(reportDate)}" />
           <label for="watch-symbols" style="color:var(--muted);font-size:.82rem;">Nhập mã, cách nhau bởi dấu phẩy hoặc khoảng trắng (VD: VNM, FPT, HPG)</label>
           <input id="watch-symbols" name="symbols" type="text" value="${escAttr(formInputValue)}" placeholder="VNM, FPT, HPG" autocomplete="off" />
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -393,7 +398,6 @@ export function renderPortfolioDesk(params: {
           </div>
         </form>
         <details class="csvImport"><summary>Nhập danh sách từ CSV</summary><form class="deskForm" method="POST" action="/portfolio/import" enctype="multipart/form-data" style="margin-top:8px;">
-          <input type="hidden" name="date" value="${escAttr(reportDate)}" />
           <label for="watch-file" style="color:var(--muted);font-size:.82rem;">Nhập từ CSV (cột <code>symbol</code> hoặc một mã mỗi dòng)</label>
           <input id="watch-file" name="file" type="file" accept=".csv,text/csv,text/plain" />
           <button class="btn secondary" type="submit">Nhập CSV</button>
@@ -401,14 +405,19 @@ export function renderPortfolioDesk(params: {
         </details>${cloudNote}
       </div>
       <div class="deskCard watchFeed" style="grid-column:1/-1;">
-        <h3>Tin phù hợp ${symbols.length ? `(${Math.min(40, articles.length)}/${articles.length} tin)` : "(chưa lọc — toàn bộ)"}</h3>
-        <p style="color:var(--muted);font-size:.82rem;">${symbols.length ? `Đang lọc: ${esc(symbols.join(", "))} · ` : ""}Ngày ${esc(reportDate)} · điểm hiển thị là ước lượng mức độ nổi bật, không phải khuyến nghị.</p>
+        <h3>Tin phù hợp ${symbols.length ? `(${total} tin)` : "(chưa lọc — toàn bộ)"}</h3>
+        <p style="color:var(--muted);font-size:.82rem;">${symbols.length ? `Đang lọc: ${esc(symbols.join(", "))} · ` : ""}Toàn bộ lịch sử tin đã lưu · Mới nhất trước · điểm hiển thị là ước lượng mức độ nổi bật, không phải khuyến nghị.</p>
         <div style="overflow:auto;margin-top:10px;">
           <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
             <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;"><th style="padding:8px 6px;">Điểm</th><th style="padding:8px 6px;">Tiêu đề</th><th style="padding:8px 6px;">Nguồn</th></tr></thead>
-            <tbody>${rows || `<tr><td colspan="3" style="padding:12px;color:var(--muted);">Không có tin nhắc đến mã đã chọn trong ngày này. Thêm mã để mở rộng kết quả hoặc xóa danh sách để xem toàn bộ tin.</td></tr>`}</tbody>
+            <tbody>${rows || `<tr><td colspan="3" style="padding:12px;color:var(--muted);">Không có tin nhắc đến mã đã chọn trong dữ liệu đã lưu. Thêm mã để mở rộng kết quả hoặc xóa danh sách để xem toàn bộ tin.</td></tr>`}</tbody>
           </table>
         </div>
+        <nav aria-label="Phân trang tin theo dõi" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px;">
+          ${page > 1 ? `<a class="btn secondary" href="/portfolio?page=${page-1}">← Trang trước</a>` : ""}
+          <span>Trang ${page}/${pages} · ${total} tin</span>
+          ${page < pages ? `<a class="btn secondary" href="/portfolio?page=${page+1}">Trang sau →</a>` : ""}
+        </nav>
       </div>
     </div>
     ${renderLiveFeedBarHtml()}

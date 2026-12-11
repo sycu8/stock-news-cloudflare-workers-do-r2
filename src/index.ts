@@ -9,6 +9,7 @@ import {
   deleteSource,
   getArticleByUrl,
   getArticlesByDate,
+  getPortfolioArticlesPaged,
   getMediaItemByUrl,
   listRecentStoredArticles,
   listRecentArticlesForSitemap,
@@ -678,11 +679,9 @@ app.get("/portfolio", async (c) => {
       const dest = `${u.pathname}${u.search}` || "/portfolio";
       return c.redirect(dest, 302);
     }
-    const reportDate = deskReportDate(c);
+    const reportDate = getTodayDateKey();
     const { symbols, watchId, cloudSynced } = await resolvePortfolioSymbols(c);
-    // Filter before the UI display limit; the homepage feed is capped at 50.
-    const articles = await getArticlesByDate(c.env.DB, reportDate);
-    const filtered = collapseDuplicateNews(filterArticlesForPortfolio(articles, symbols));
+    const archive = await getPortfolioArticlesPaged(c.env.DB, symbols, Number(c.req.query("page") ?? 1));
     const flash = c.req.query("saved") === "1" ? "Đã lưu danh sách theo dõi." : undefined;
     const prefillRaw = clampText(c.req.query("prefill"), 200);
     const prefillSymbols = prefillRaw ? parsePortfolioSymbols(prefillRaw) : [];
@@ -693,7 +692,10 @@ app.get("/portfolio", async (c) => {
       renderPortfolioDesk({
         reportDate,
         symbols,
-        articles: filtered,
+        articles: archive.articles,
+        total: archive.total,
+        page: archive.page,
+        pages: archive.pages,
         impactFn: (a) => computeNewsImpactScore(a, hotScore(a)),
         flash,
         appearance: readAppearance(c),
@@ -719,9 +721,7 @@ app.post("/portfolio", async (c) => {
     setPortfolioCookies(c, symbols);
     const watchId = ensureWatchIdOnResponse(c);
     await saveWatchlist(c.env, watchId, { symbols });
-    const date = String(fd.get("date") ?? "").trim();
-    const dateQuery = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `&date=${encodeURIComponent(date)}` : "";
-    return c.redirect(`/portfolio?saved=1${dateQuery}`, 302);
+    return c.redirect("/portfolio?saved=1", 302);
   } catch (error) {
     console.error("POST /portfolio failed:", error);
     return c.text("Bad Request", 400);
@@ -745,9 +745,7 @@ app.post("/portfolio/import", async (c) => {
     setPortfolioCookies(c, symbols);
     const watchId = ensureWatchIdOnResponse(c);
     await saveWatchlist(c.env, watchId, { symbols });
-    const date = String(fd.get("date") ?? "").trim();
-    const dateQuery = /^\d{4}-\d{2}-\d{2}$/.test(date) ? `&date=${encodeURIComponent(date)}` : "";
-    return c.redirect(`/portfolio?saved=1${dateQuery}`, 302);
+    return c.redirect("/portfolio?saved=1", 302);
   } catch (error) {
     console.error("POST /portfolio/import failed:", error);
     return c.text("Bad Request", 400);
