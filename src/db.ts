@@ -1,3 +1,4 @@
+import { parsePortfolioSymbols } from "./services/portfolio-watchlist";
 import { publisherIdForUrl, type ArticleProvenance } from "./services/article-provenance";
 import { NEWS_SOURCES } from "./config/sources";
 import type { CrawlRunRecord, DailyReport, MediaItemRecord, NewsSourceRecord, NormalizedArticle, StoredArticle } from "./types";
@@ -447,6 +448,40 @@ export async function getArticlesByDatePaged(params: {
     }))
   };
 }
+
+/** Search the complete retained archive before pagination; never use the daily feed cache. */
+export async function getPortfolioArticlesPaged(db: D1Database, symbols: string[], requestedPage = 1) {
+  db = resilientD1(db);
+  const codes = parsePortfolioSymbols(symbols.join(","));
+  const text = "(' ' || upper(coalesce(title,'') || ' ' || coalesce(summary_vi,'') || ' ' || coalesce(snippet,'')) || ' ')";
+  // SQLite GLOB supplies ASCII token boundaries equivalent to the watchlist matcher.
+  const where = codes.length ? `WHERE (${codes.map((_, i) => `${text} GLOB ?${i + 1}`).join(" OR ")})` : "";
+  const binds = codes.map(code => `*[^A-Z0-9_]${code}[^A-Z0-9_]*`);
+  const count = await db.prepare(`SELECT COUNT(*) AS cnt FROM articles ${where}`).bind(...binds).first<{cnt:number}>();
+  const total = count?.cnt ?? 0;
+  const pageSize = 40;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(pages, Math.max(1, Number.isFinite(requestedPage) ? Math.floor(requestedPage) : 1));
+  const {results} = await db.prepare(`SELECT id, source_id, source_name, title, url, published_at, snippet, content_limited, summary_vi, image_url, publisher_id, source_published_at, observed_at, timestamp_status, raw_published_at
+    FROM articles ${where} ORDER BY published_at DESC, id DESC LIMIT ?${binds.length+1} OFFSET ?${binds.length+2}`)
+    .bind(...binds, pageSize, (page-1)*pageSize).all<D1ResultRow>();
+  return { total, page, pages,
+    articles: results.map((row) => ({
+      id: row.id,
+      sourceId: row.source_id,
+      sourceName: row.source_name,
+      title: row.title,
+      url: row.url,
+      publishedAt: row.published_at,
+      ...provenanceFromRow(row),
+      snippet: row.snippet ?? "",
+      contentLimited: row.content_limited === 1,
+      summaryVi: row.summary_vi,
+      imageUrl: row.image_url ?? null
+    }))
+  };
+}
+
 
 export async function setArticleImageUrl(db: D1Database, articleId: number, imageUrl: string | null): Promise<void> {
   db = resilientD1(db);
