@@ -1,3 +1,6 @@
+import { articleTimeLabel } from "../services/article-provenance";
+import { buildArticleDetailHrefFromPublished } from "../services/article-routing";
+import { productHeader, productStyles } from "./product-shell";
 import type { DailyReport, StoredArticle } from "../types";
 import type { InvestorDailySnapshot } from "../services/investor-intel";
 import type { MorningBrief } from "../services/morning-brief";
@@ -168,10 +171,11 @@ function deskShell(params: {
     .onboardingChip:hover { border-color: color-mix(in srgb, var(--cyan) 45%, var(--border)); color: var(--text); text-decoration: none; }
     .onboardingActions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .portfolioFormAccent { outline: 2px solid color-mix(in srgb, var(--cyan) 35%, transparent); outline-offset: 2px; }
+    ${nav === "portfolio" ? productStyles : ""}
   </style>
 </head>
-<body class="appBody deskBody">
-  <header class="deskTop">
+<body class="appBody deskBody ${nav === "portfolio" ? "productPage portfolioPage" : ""}">
+  ${nav === "portfolio" ? productHeader("portfolio",appearance) : `<header class="deskTop">
     <div class="deskTopInner">
       <a class="deskBrand" href="/desk">
         <img src="${LOGO_URL}" alt="" width="40" height="40" />
@@ -186,8 +190,8 @@ function deskShell(params: {
         ${sw}
       </nav>
     </div>
-  </header>
-  <main class="deskMain">${inner}</main>
+  </header>`}
+  <main class="deskMain" id="main-content">${inner}</main>
 </body>
 </html>`;
 }
@@ -393,9 +397,9 @@ export function renderPortfolioDesk(params: {
     .slice(0, 40)
     .map((a) => {
       const impact = impactFn(a);
-      return `<tr><td><span class="pill">${impact}</span></td><td><a href="${escAttr(a.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:none;">${esc(
+      return `<tr><td><span class="pill">${impact}</span></td><td><a href="${escAttr(buildArticleDetailHrefFromPublished(a))}" style="color:var(--cyan);text-decoration:none;">${esc(
         a.title
-      )}</a></td><td style="color:var(--muted);font-size:.82rem;">${esc(a.sourceName)}</td></tr>`;
+      )}</a></td><td style="color:var(--muted);font-size:.82rem;">${esc(a.sourceName)}<br><span>${esc(articleTimeLabel(a))}</span></td></tr>`;
     })
     .join("");
   const dismissOnboardingHref = portfolioDeskHref(reportDate, { dismiss_onboarding: "1" });
@@ -428,35 +432,35 @@ export function renderPortfolioDesk(params: {
 
   const exportHref = symbols.length ? `/api/watchlist/export?symbols=${encodeURIComponent(symbols.join(","))}` : "";
   const cloudNote = watchId
-    ? `<p style="color:var(--muted);font-size:.82rem;margin-top:8px;">☁️ ID lưu trữ: <code>${esc(watchId.slice(0, 8))}…</code>${cloudSynced ? " · đã đồng bộ KV" : ""}</p>`
+    ? `<p style="color:var(--muted);font-size:.82rem;margin-top:8px;">${cloudSynced ? "Danh sách đã được đồng bộ." : "Danh sách đã được lưu trên trình duyệt này."}</p>`
     : "";
 
   const inner = `
     <div class="deskHero">
-      <h2>Chế độ danh mục</h2>
-      <p>Lọc tin theo mã trong danh sách theo dõi (cookie + lưu KV tùy chọn, tối đa 18 mã). Không lưu tài khoản đăng nhập.</p>
+      <h1>Mã đang theo dõi</h1>
+      <p>Tin tức dành cho những mã bạn quan tâm. Lưu tối đa 18 mã và cập nhật danh sách bất cứ lúc nào.</p>
     </div>
     ${onboardingBlock}
     ${flash ? `<div class="deskCard" style="border-color:rgba(34,211,238,.35);margin-bottom:14px;">${esc(flash)}</div>` : ""}
     <div class="deskGrid">
-      <div class="deskCard ${showOnboarding ? "portfolioFormAccent" : ""}" style="grid-column:1/-1;">
+      <div class="deskCard watchEditor ${showOnboarding ? "portfolioFormAccent" : ""}" style="grid-column:1/-1;">
         <h3>Danh sách theo dõi</h3>
         <form class="deskForm" method="POST" action="/portfolio">
-          <label style="color:var(--muted);font-size:.82rem;">Nhập mã, cách nhau bởi dấu phẩy hoặc khoảng trắng (VD: VNM, FPT, HPG)</label>
-          <input name="symbols" type="text" value="${escAttr(formInputValue)}" placeholder="VNM, FPT, HPG" autocomplete="off" />
+          <label for="watch-symbols" style="color:var(--muted);font-size:.82rem;">Nhập mã, cách nhau bởi dấu phẩy hoặc khoảng trắng (VD: VNM, FPT, HPG)</label>
+          <input id="watch-symbols" name="symbols" type="text" value="${escAttr(formInputValue)}" placeholder="VNM, FPT, HPG" autocomplete="off" />
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
             <button class="btn" type="submit">Lưu &amp; lọc tin</button>
             ${exportHref ? `<a class="btn secondary" href="${escAttr(exportHref)}" download="watchlist.csv">Xuất CSV</a>` : ""}
           </div>
         </form>
-        <form class="deskForm" method="POST" action="/portfolio/import" enctype="multipart/form-data" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <label style="color:var(--muted);font-size:.82rem;">Nhập từ CSV (cột <code>symbol</code> hoặc một mã mỗi dòng)</label>
-          <input name="file" type="file" accept=".csv,text/csv,text/plain" />
+        <details class="csvImport"><summary>Nhập danh sách từ CSV</summary><form class="deskForm" method="POST" action="/portfolio/import" enctype="multipart/form-data" style="margin-top:8px;">
+          <label for="watch-file" style="color:var(--muted);font-size:.82rem;">Nhập từ CSV (cột <code>symbol</code> hoặc một mã mỗi dòng)</label>
+          <input id="watch-file" name="file" type="file" accept=".csv,text/csv,text/plain" />
           <button class="btn secondary" type="submit">Nhập CSV</button>
         </form>
-        ${cloudNote}
+        </details>${cloudNote}
       </div>
-      <div class="deskCard" style="grid-column:1/-1;">
+      <div class="deskCard watchFeed" style="grid-column:1/-1;">
         <h3>Tin phù hợp ${symbols.length ? `(${articles.length} mục)` : "(chưa lọc — toàn bộ)"}</h3>
         <p style="color:var(--muted);font-size:.82rem;">Ngày ${esc(reportDate)} · điểm hiển thị là ước lượng mức độ nổi bật, không phải khuyến nghị.</p>
         <div style="overflow:auto;margin-top:10px;">

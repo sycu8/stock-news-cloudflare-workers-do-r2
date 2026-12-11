@@ -1,3 +1,4 @@
+import { productHeader, productStyles } from "./product-shell";
 import type { CalendarEventType, MarketCalendarEvent } from "../services/market-calendar";
 import { formatVietnamDateDisplay } from "../utils/date";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
@@ -20,7 +21,7 @@ export function renderCalendarPage(events: MarketCalendarEvent[], reportDate: st
       return `<article class="eventCard">
         <div class="eventTop">
           <span class="typeBadge">${escapeHtml(badge)}</span>
-          <span class="conf ${ev.confidence}">${ev.confidence === "high" ? "Cao" : "Trung bình"}</span>
+          <span class="conf ${ev.confidence}">${ev.confidence === "high" ? "Độ tin cậy: Cao" : "Độ tin cậy: Vừa"}</span>
         </div>
         <h3>${escapeHtml(ev.title)}</h3>
         <p class="meta">${escapeHtml(formatVietnamDateDisplay(`${ev.date}T00:00:00.000Z`))}</p>
@@ -52,7 +53,7 @@ export function renderCalendarPage(events: MarketCalendarEvent[], reportDate: st
     a:hover{text-decoration:underline}
     button,a,input,select{min-height:var(--control-h);min-width:var(--control-h)}
     h3{margin:8px 0}
-  </style></head><body class="appBody"><main class="wrap">
+  ${productStyles}</style></head><body class="appBody productPage calendarPage">${productHeader("calendar",appearance)}<main class="wrap" id="main-content">
     <section class="card">
       <div class="calTop"><p style="margin:0"><a href="/">← Trang chủ</a></p>${sw}</div>
       <h1>Lịch sự kiện thị trường</h1>

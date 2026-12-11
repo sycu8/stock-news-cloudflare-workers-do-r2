@@ -1,3 +1,4 @@
+import { fontResponse } from "./ui/font-assets";
 import { protectPersonalResponse } from "./services/private-cache";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -180,6 +181,8 @@ function jsonUnauthorizedWithResourceMetadata(c: Context<{ Bindings: Env }>) {
 function readAppearance(c: { req: { header(name: string): string | undefined } }): Appearance {
   return parseAppearanceFromCookie(c.req.header("cookie"));
 }
+
+app.get("/fonts/:name", (c) => fontResponse(c.req.param("name")));
 
 app.get("/api/set-appearance", (c) => {
   const q = (c.req.query("theme") ?? "").toLowerCase();

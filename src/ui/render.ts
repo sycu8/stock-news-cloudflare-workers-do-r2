@@ -1,3 +1,4 @@
+import { productHeader, productStyles } from "./product-shell";
 export { renderHomePage } from "./newsroom";
 import { articleTimeLabel, sourcePublicationTime, publisherIdForUrl, type TimestampStatus } from "../services/article-provenance";
 import type {
@@ -2054,7 +2055,7 @@ export function renderArticleDetailPage(params: {
     .sentimentBadge.neg{color:#b42318;background:rgba(240,68,56,.14);border:1px solid rgba(240,68,56,.45)}
     a{color:var(--primary);text-decoration:none}
     a:hover{text-decoration:underline}
-  </style></head><body class="appBody"><a class="skipLink" href="#main-content">Bỏ qua đến nội dung chính</a><main id="main-content" class="wrap" role="main">
+  ${productStyles}</style></head><body class="appBody productPage articlePage">${productHeader("article",appearance)}<main id="main-content" class="wrap" role="main">
     <div class="articleTopRow"><p style="margin:0"><a href="/">← Về trang chủ</a></p>${sw}</div>
     <article class="card">
       <h1>${escapeHtml(p.title)}</h1>
