@@ -1,0 +1,13 @@
+import {execFileSync} from 'node:child_process';
+import fs from 'node:fs';
+import ts from 'typescript';
+import {renderReportHistory} from '../.tmp-test/ui/report-history.js';
+import {historyFixture} from './supporting-fixture.mjs';
+const source=execFileSync('git',['show','5ca0040fb9b362955de3bc2fb0e9bf39c5c70533:src/ui/report-history.ts'],{encoding:'utf8'});
+fs.writeFileSync('.tmp-test/ui/history-baseline.js',ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
+const old=await import('../.tmp-test/ui/history-baseline.js');
+const entries=Array.from({length:48},(_,i)=>({...historyFixture[0],updatedAt:new Date(Date.UTC(2026,11,11,13,i)).toISOString(),overviewVi:historyFixture[0].overviewVi+' — Phiên bản '+i}));
+const before=Buffer.byteLength(old.renderReportHistory(entries,'2026-12-11'));
+const after=Buffer.byteLength(renderReportHistory(entries,'2026-12-11'));
+const result={fixtureEditions:48,baselineCommit:'5ca0040fb9b362955de3bc2fb0e9bf39c5c70533',historyHtmlBytesBefore:before,historyHtmlBytesAfter:after,reductionPercent:Math.round((1-after/before)*10000)/100,note:'History fragment only, identical fictional entries, not a production page speed comparison.'};
+fs.writeFileSync('../../outputs/v21-history-payload.json',JSON.stringify(result,null,2));console.log(result);
