@@ -65,6 +65,50 @@ try {
       assert.doesNotMatch(a + b, /SECRET OLD PERSONAL NOTE/);
     }
   }
+  // A matching article beyond the homepage's 50-row cap must remain visible.
+  for (let i = 0; i < 55; i++) {
+    await upsertArticle(DB, { title: `Market update ${i}`, sourceId: 'test', sourceName: 'Test',
+      url: `https://example.com/unrelated-${i}`, snippet: '', contentLimited: false,
+      publishedAt: `${date}T03:00:00.000Z` });
+  }
+  const watchId = '12345678-1234-4123-8123-123456789abc';
+  const cloudKey = `watchlist:${watchId}`;
+  store.set(cloudKey, { symbols: ['VCB'], updatedAt: `${date}T00:00:00Z` });
+  const getPortfolio = async (cookie, extra = '') => {
+    const response = await worker.fetch(new Request(`https://vietstock.info/portfolio?date=${date}${extra}`, {
+      headers: { cookie }
+    }), env, {});
+    assert.equal(response.status, 200); assertPrivate(response);
+    return response.text();
+  };
+  const cookie = `sn_watch_id=${watchId}; vnwatch=FPT`;
+  const filtered = await getPortfolio(cookie);
+  assert.match(filtered, /FPT thông báo kết quả kinh doanh/);
+  assert.doesNotMatch(filtered, /VCB thông báo kết quả kinh doanh|Market update/);
+  const empty = await getPortfolio(`sn_watch_id=${watchId}; vnwatch=`);
+  assert.match(empty, /chưa lọc — toàn bộ/);
+  assert.match(empty, /Market update/);
+  const cloudOnly = await getPortfolio(`sn_watch_id=${watchId}`);
+  assert.match(cloudOnly, /value="VCB"/);
+  const prefilled = await getPortfolio(cookie, '&prefill=HPG');
+  assert.match(prefilled, /value="HPG"/);
+  assert.match(prefilled, /FPT thông báo kết quả kinh doanh/, 'prefill must not silently save');
+  const unmatched = await getPortfolio('vnwatch=ZZZZZZ');
+  assert.doesNotMatch(unmatched, /Market update|FPT thông báo/);
+  for (const symbols of ['fpt, FPT; hpg', '']) {
+    const response = await worker.fetch(new Request('https://vietstock.info/portfolio', {
+      method: 'POST', headers: { cookie }, body: new URLSearchParams({ symbols, date })
+    }), env, {});
+    assert.equal(response.status, 302); assertPrivate(response);
+    assert.equal(response.headers.get('location'), `/portfolio?saved=1&date=${date}`);
+    const saved = symbols ? 'FPT%2CHPG' : '';
+    assert.ok(response.headers.get('set-cookie').includes(`vnwatch=${saved};`));
+    // Simulate an eventually consistent KV read returning the OLD selection.
+    store.set(cloudKey, { symbols: ['VCB'], updatedAt: `${date}T00:00:00Z` });
+    const after = await getPortfolio(`sn_watch_id=${watchId}; vnwatch=${saved}`);
+    assert.match(after, symbols ? /value="FPT, HPG"/ : /value=""/);
+    assert.doesNotMatch(after, /value="VCB"/);
+  }
   assert.equal(upstreamCalls, 0, 'route isolation tests must use only local fixtures');
   const redirect = await worker.fetch(new Request('https://vietstock.info/portfolio?dismiss_onboarding=1'), env, {});
   assert.equal(redirect.status, 302); assertPrivate(redirect);

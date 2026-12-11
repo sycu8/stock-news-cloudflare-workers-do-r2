@@ -384,6 +384,7 @@ export function renderPortfolioDesk(params: {
       <div class="deskCard watchEditor ${showOnboarding ? "portfolioFormAccent" : ""}" style="grid-column:1/-1;">
         <h3>Danh sách theo dõi</h3>
         <form class="deskForm" method="POST" action="/portfolio">
+          <input type="hidden" name="date" value="${escAttr(reportDate)}" />
           <label for="watch-symbols" style="color:var(--muted);font-size:.82rem;">Nhập mã, cách nhau bởi dấu phẩy hoặc khoảng trắng (VD: VNM, FPT, HPG)</label>
           <input id="watch-symbols" name="symbols" type="text" value="${escAttr(formInputValue)}" placeholder="VNM, FPT, HPG" autocomplete="off" />
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -392,6 +393,7 @@ export function renderPortfolioDesk(params: {
           </div>
         </form>
         <details class="csvImport"><summary>Nhập danh sách từ CSV</summary><form class="deskForm" method="POST" action="/portfolio/import" enctype="multipart/form-data" style="margin-top:8px;">
+          <input type="hidden" name="date" value="${escAttr(reportDate)}" />
           <label for="watch-file" style="color:var(--muted);font-size:.82rem;">Nhập từ CSV (cột <code>symbol</code> hoặc một mã mỗi dòng)</label>
           <input id="watch-file" name="file" type="file" accept=".csv,text/csv,text/plain" />
           <button class="btn secondary" type="submit">Nhập CSV</button>
@@ -399,12 +401,12 @@ export function renderPortfolioDesk(params: {
         </details>${cloudNote}
       </div>
       <div class="deskCard watchFeed" style="grid-column:1/-1;">
-        <h3>Tin phù hợp ${symbols.length ? `(${articles.length} mục)` : "(chưa lọc — toàn bộ)"}</h3>
-        <p style="color:var(--muted);font-size:.82rem;">Ngày ${esc(reportDate)} · điểm hiển thị là ước lượng mức độ nổi bật, không phải khuyến nghị.</p>
+        <h3>Tin phù hợp ${symbols.length ? `(${Math.min(40, articles.length)}/${articles.length} tin)` : "(chưa lọc — toàn bộ)"}</h3>
+        <p style="color:var(--muted);font-size:.82rem;">${symbols.length ? `Đang lọc: ${esc(symbols.join(", "))} · ` : ""}Ngày ${esc(reportDate)} · điểm hiển thị là ước lượng mức độ nổi bật, không phải khuyến nghị.</p>
         <div style="overflow:auto;margin-top:10px;">
           <table style="width:100%;border-collapse:collapse;font-size:.88rem;">
             <thead><tr style="text-align:left;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;"><th style="padding:8px 6px;">Điểm</th><th style="padding:8px 6px;">Tiêu đề</th><th style="padding:8px 6px;">Nguồn</th></tr></thead>
-            <tbody>${rows || `<tr><td colspan="3" style="padding:12px;color:var(--muted);">Không có tin khớp mã — thử bỏ bớt mã hoặc chọn ngày khác.</td></tr>`}</tbody>
+            <tbody>${rows || `<tr><td colspan="3" style="padding:12px;color:var(--muted);">Không có tin nhắc đến mã đã chọn trong ngày này. Thêm mã để mở rộng kết quả hoặc xóa danh sách để xem toàn bộ tin.</td></tr>`}</tbody>
           </table>
         </div>
       </div>
