@@ -2,6 +2,11 @@ import type { NewsSourceConfig } from "../types";
 
 // Add/remove feeds here. Prefer official RSS feeds over page scraping.
 export const NEWS_SOURCES: NewsSourceConfig[] = [
+  ...[
+    ['cnbc-us-markets-news','CNBC U.S. Markets','https://www.cnbc.com/id/15837362/device/rss/rss.html','https://www.cnbc.com'],
+    ['fed-press','Federal Reserve','https://www.federalreserve.gov/feeds/press_all.xml','https://www.federalreserve.gov'],
+    ['sec-press','SEC','https://www.sec.gov/news/pressreleases.rss','https://www.sec.gov']
+  ].map(([id,name,feedUrl,baseUrl])=>({id:id!,name:name!,type:'rss' as const,url:feedUrl!,feedUrl:feedUrl!,baseUrl:baseUrl!,enabled:true,isDefault:true,allowCrawl:false,notes:'US market; RSS headline and excerpt only.'})),
   {
     id: "vietstock",
     name: "Vietstock",

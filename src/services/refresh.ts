@@ -1,3 +1,4 @@
+import {refreshStockIdeas} from "./stock-ideas";
 import { prepareEvidencePublication, commitCheckedPublication, loadCheckedPublication, emptyEvidenceReport } from "./content-engine";
 import {
   ensureDefaultSources,
@@ -86,7 +87,7 @@ interface DailyCachePayload {
 }
 
 export function homeHtmlCacheKey(reportDate: string, appearance: "light" | "dark"): string {
-  return `${HOME_HTML_CACHE_PREFIX}:sentiment-v2:${reportDate}:${appearance}`;
+  return `${HOME_HTML_CACHE_PREFIX}:ideas-v1:${reportDate}:${appearance}`;
 }
 
 export async function invalidateHomeHtmlCache(env: Env, reportDate: string): Promise<void> {
@@ -212,6 +213,7 @@ async function loadFreshMarketBundle(
 async function runLimitedArticleEnrichment(env: Env, reportDate: string): Promise<void> {
   const toEnrich = await listArticlesNeedingEnrichment(env.DB, reportDate, 80);
   await mapWithConcurrency(toEnrich, ENRICH_CONCURRENCY, async (article) => {
+    if(['cnbc-us-markets-news','fed-press','sec-press'].includes(article.sourceId))return;
     const needsImage =
       !article.imageUrl ||
       article.imageUrl.trim().length === 0 ||
@@ -266,6 +268,7 @@ export async function refreshDailyNews(env: Env): Promise<RefreshResult> {
     storedCount += 1;
   }
 
+  try { await refreshStockIdeas(env); } catch(error) { console.error('Hourly stock ideas failed; keep previous snapshot',error); }
   await runLimitedArticleEnrichment(env, reportDate);
   let summarizedCount = await summarizeArticlesMissingVi(env, reportDate);
 

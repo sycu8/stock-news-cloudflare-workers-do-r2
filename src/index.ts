@@ -1,3 +1,4 @@
+import {loadStockIdeas} from "./services/stock-ideas";
 import { fontResponse } from "./ui/font-assets";
 import { protectPersonalResponse } from "./services/private-cache";
 import { Hono } from "hono";
@@ -302,7 +303,7 @@ app.on(["GET", "HEAD"], "/", async (c) => {
       void (async () => {
         const encoder = new TextEncoder();
         try {
-          const [feed, views] = await Promise.all([
+          const [feed, views, stockIdeas] = await Promise.all([
             getFeedByDate(c.env, reportDate, {
               sourceFilter: source || undefined,
               page,
@@ -310,7 +311,8 @@ app.on(["GET", "HEAD"], "/", async (c) => {
               q: q || undefined,
               hsxMode: isDefaultHome ? "light" : "full"
             }),
-            getViewsMap(c.env, reportDate)
+            getViewsMap(c.env, reportDate),
+            loadStockIdeas(c.env)
           ]);
           const availableSources = Array.from(new Set(feed.articles.map((article) => article.sourceName))).sort();
           const previousSentiment = feed.reportHistory?.[1]?.sentiment ?? null;
@@ -377,6 +379,7 @@ app.on(["GET", "HEAD"], "/", async (c) => {
           const canonicalUrl = buildCanonicalUrl(c.req.url, ["date", "source", "sentiment", "q", "page"]);
           const miniCalendarEvents = buildMarketCalendarFromArticles(feed.articles, reportDate, 30).slice(0, 6);
           const html = renderHomePage({
+            stockIdeas,
             dateLabel: formatVietnamDateDisplay(`${feed.reportDate}T12:00:00+07:00`),
             report: feed.report,
             pinnedArticles: pinnedForUi,

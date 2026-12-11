@@ -48,6 +48,7 @@ function homeMediaDetailHref(item: MediaItemRecord, fallbackReportDateKey: strin
 }
 
 export interface HomePageParams {
+  stockIdeas?: import("../services/stock-ideas").StockIdeasSnapshot | null;
   dateLabel: string;
   report: DailyReport;
   mediaItems?: MediaItemRecord[];
