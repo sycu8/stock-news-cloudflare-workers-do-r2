@@ -19,7 +19,7 @@ import { renderHomeWebMcpInlineBootstrap } from "./webmcp";
 import { themeAppearanceSwitcher, themeFontLinks, themeSemanticVariablesBlock, type Appearance } from "./theme";
 import { LIVE_FEED_BAR_STYLES, renderLiveFeedBarHtml, renderLivePollScript, computeLivePollAnchor } from "./live-strip";
 import { getTodayDateKey } from "../db";
-import { buildHomeJsonLd, buildMarketingAttributionCookieScript } from "./seo";
+import { buildHomeJsonLd, buildMarketingAttributionCookieScript, serializeJsonLd } from "./seo";
 import { mobileWebAppMetaBlock } from "./legal";
 import type { ArticleImpactStock } from "../services/article-impact";
 import { cleanAiAnalysisForDisplay, hasUsefulAiAnalysis, parseAiAnalysisSections, shareCtaLabel } from "../services/article-detail-ui";
@@ -365,7 +365,7 @@ export function renderHomePage({
   const metaDescription = escapeAttribute(metaDescriptionBase.slice(0, 180));
   const canonical = canonicalUrl ? `<link rel="canonical" href="${escapeAttribute(canonicalUrl)}" />` : "";
   const canonicalForSchema = canonicalUrl || "/";
-  const jsonLd = escapeHtml(buildHomeJsonLd(canonicalForSchema, metaDescriptionBase.slice(0, 200)));
+  const jsonLd = buildHomeJsonLd(canonicalForSchema, metaDescriptionBase.slice(0, 200));
   const autoRefreshCheckUrl = (() => {
     const qp = new URLSearchParams();
     if (reportDate) qp.set("date", reportDate);
@@ -400,7 +400,7 @@ export function renderHomePage({
       const neuPct = Math.round((sentiment.neutral / total) * 100);
       const negPct = 100 - posPct - neuPct;
       const needsExpand = [h.overviewVi, h.outlookVi, h.assumptionsVi || ""].some((text) => normalizeText(text).length > 240);
-      return `<article class="historyPanel ${idx === 0 ? "active" : ""}" id="history-${idx}">
+      return `<article class="historyPanel ${needsExpand ? "collapsible" : ""} ${idx === 0 ? "active" : ""}" id="history-${idx}">
         <p class="meta">Cập nhật lúc ${escapeHtml(formatVietnamDateTimeDisplay(h.updatedAt))}</p>
         <div class="historyKpis">
           <span class="historyKpi">Tích cực ${posPct}%</span>
@@ -415,7 +415,7 @@ export function renderHomePage({
         </div>
         <div class="historyContentWrap">
           ${renderHistoryTextBlock("Tổng quan", h.overviewVi)}
-          ${renderHistoryTextBlock("Outlook", h.outlookVi)}
+          ${renderHistoryTextBlock("Kịch bản", h.outlookVi)}
           ${renderHistoryTextBlock("Giả định", h.assumptionsVi || "Đang cập nhật")}
         </div>
         ${
@@ -592,7 +592,7 @@ export function renderHomePage({
       .historyContentWrap { margin-top: 10px; display: grid; gap: 10px; }
       .historyTextBlock { border-top: 1px dashed color-mix(in srgb, var(--border) 72%, transparent); padding-top: 8px; }
       .historyTextTitle { margin: 0 0 4px; font-size: .92rem; }
-      .historyTextPreview {
+      .historyPanel.collapsible:not(.expanded) .historyTextBody {
         margin: 0;
         color: var(--muted);
         line-height: 1.55;
@@ -601,9 +601,7 @@ export function renderHomePage({
         -webkit-box-orient: vertical;
         overflow: hidden;
       }
-      .historyTextBody { display: none; }
-      .historyPanel.expanded .historyTextBody { display: block; }
-      .historyPanel.expanded .historyTextPreview { display: none; }
+      .historyTextBody p { margin: 0 0 8px; }
       .historyExpandBtn{
         margin-top: 10px;
         padding: 8px 12px;
@@ -1562,10 +1560,8 @@ function normalizeText(input: string): string {
 }
 
 function renderHistoryTextBlock(title: string, text: string): string {
-  const preview = text.replace(/\s+/g, " ").trim();
   return `<div class="historyTextBlock">
     <p class="historyTextTitle"><strong>${escapeHtml(title)}:</strong></p>
-    <p class="historyTextPreview">${escapeHtml(preview)}</p>
     <div class="historyTextBody">${renderReadableText(text)}</div>
   </div>`;
 }
@@ -1991,8 +1987,7 @@ export function renderArticleDetailPage(params: {
         .join("")}</div></section>`
     : `<section class="articlePanel"><h2>Mã cổ phiếu có thể bị ảnh hưởng</h2><p class="meta">Chưa nhận diện được mã cổ phiếu đủ rõ từ nội dung bài viết.</p></section>`;
   const articleDescription = (p.summaryVi || p.snippet || p.title).slice(0, 180);
-  const articleJsonLd = escapeHtml(
-    JSON.stringify({
+  const articleJsonLd = serializeJsonLd({
       "@context": "https://schema.org",
       "@type": "NewsArticle",
       headline: p.title,
@@ -2002,8 +1997,7 @@ export function renderArticleDetailPage(params: {
       description: articleDescription,
       image: [p.imageUrl || LOGO_URL],
       mainEntityOfPage: canonical
-    })
-  );
+    });
   return `<!doctype html><html lang="vi" data-theme="${appearance}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(p.title)}</title>
   <meta name="description" content="${escapeAttribute(articleDescription)}" />
