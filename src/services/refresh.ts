@@ -86,7 +86,7 @@ interface DailyCachePayload {
 }
 
 export function homeHtmlCacheKey(reportDate: string, appearance: "light" | "dark"): string {
-  return `${HOME_HTML_CACHE_PREFIX}:${reportDate}:${appearance}`;
+  return `${HOME_HTML_CACHE_PREFIX}:sentiment-v2:${reportDate}:${appearance}`;
 }
 
 export async function invalidateHomeHtmlCache(env: Env, reportDate: string): Promise<void> {

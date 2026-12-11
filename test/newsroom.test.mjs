@@ -35,3 +35,26 @@ const fallback=renderHomePage({...fixture,articles:[{...fixture.articles[0],titl
 assert.match(fallback,/class="news-sentiment positive"/);assert.ok(!fallback.includes('<script>alert(9)'));
 console.log('Home sentiment labels, filters, theme markup and classification fallback passed');
 
+// Promoted stories remain visible in the redesigned feed, including small daily batches.
+for(const count of [8,12]){
+ const articles=Array.from({length:count},(_,i)=>({...fixture.articles[0],id:i,url:`https://example.com/story/${i}`,title:`Tin số ${i}`}));
+ const page=renderHomePage({...fixture,pinnedArticles:articles.slice(0,3),articles:articles.slice(3)});
+ assert.equal((page.match(/<article class="story /g)||[]).length,count);
+}
+const duplicate=renderHomePage({...fixture,pinnedArticles:[fixture.articles[0]],articles:fixture.articles});
+assert.equal((duplicate.match(/<article class="story /g)||[]).length,3);
+
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {homeRefreshScript} from '../.tmp-test/ui/home-refresh.js';
+const listeners={};let now=0,reloads=0,timer,delay;
+const document={visibilityState:'visible',activeElement:null,addEventListener:(name,fn)=>{listeners[name]=fn;}};
+vm.runInNewContext(homeRefreshScript.replace(/<script[^>]*>|<\/script>/g,''),{document,Date:{now:()=>now},location:{reload:()=>reloads++},setInterval:(fn,ms)=>{timer=fn;delay=ms;}});
+assert.equal(delay,600000);now=599999;timer();assert.equal(reloads,0);
+now=600000;timer();assert.equal(reloads,1);
+now=1200000;document.visibilityState='hidden';timer();assert.equal(reloads,1);
+document.visibilityState='visible';listeners.visibilitychange();assert.equal(reloads,2);
+now=1800000;document.activeElement={matches:()=>true};timer();assert.equal(reloads,2);
+document.activeElement=null;listeners.input();timer();assert.equal(reloads,2);
+assert.match(readFileSync('wrangler.toml','utf8'),/crons = \["\*\/10 \* \* \* \*"\]/);
+console.log('Homepage minimum batch visibility and ten-minute safe refresh passed');

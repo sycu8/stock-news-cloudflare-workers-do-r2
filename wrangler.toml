@@ -67,7 +67,7 @@ WEBSITE_CRAWL_SEEDS = "https://stocknews.orangecloud.vn/,https://stocknews.orang
 # OAUTH_SCOPES_SUPPORTED = "openid news.read admin"
 
 [triggers]
-crons = ["*/5 * * * *"]
+crons = ["*/10 * * * *"]
 
 [ai]
 binding = "AI"
