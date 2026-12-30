@@ -1,6 +1,14 @@
-# VN Market Daily Worker
+# VietStock Intelligence
 
-A production-ready Vietnam stock market news website running on Cloudflare Workers (TypeScript + Hono), with a 5-minute automated refresh cycle, curated sources, and a mobile-friendly dashboard.
+[**Đọc tin thị trường**](https://stocknews.orangecloud.vn/) &nbsp; · &nbsp; [Current Features](#current-features) · [Architecture](#architecture) · [Local Setup](#local-setup)
+
+Vietnamese market news on Cloudflare Workers. Browse curated headlines, check publication times and follow links to the source articles.
+
+Theo dõi tin thị trường Việt Nam theo thời điểm đăng và mở bài gốc để đối chiếu thông tin.
+
+> **Try it** · Pick a headline, compare the publication time with the feed update and open the original report for context.
+
+The news feed runs on TypeScript and Hono on Cloudflare Workers. The refresh job runs every five minutes.
 
 ## Current Features
 
